@@ -89,16 +89,55 @@ test("a personal reflection belongs to one question and requires a deliberate re
   await seedAndGo(page, "/hotter/journey/self", []);
   const open = page.getByRole("button", { name: "In mijn woorden" });
   await open.click();
-  const field = page.getByRole("textbox", { name: "Mijn woorden" });
+  const field = page.getByRole("textbox");
   await field.fill("Voor mij begint dat met een gesprek.");
-  await page.getByRole("button", { name: "Bewaar en sluit" }).click();
+  await page.getByRole("button", { name: "Bewaar", exact: true }).click();
   await expect(field).toHaveCount(0);
   await expect(page.locator('.journey-answer[aria-pressed=true]')).toHaveCount(0);
   await page.getByRole("button", { name: "Volgende" }).click();
   await open.click();
   await expect(field).toHaveValue("");
-  await page.getByRole("button", { name: "Annuleren" }).click();
+  await page.getByRole("button", { name: "Annuleer" }).click();
   await page.getByRole("button", { name: "Vorige" }).click();
   await page.getByRole("button", { name: "Mijn woorden bekijken" }).click();
   await expect(field).toHaveValue("Voor mij begint dat met een gesprek.");
+});
+
+test("the material study replaces the answer controls while writing and preserves an interrupted draft", async ({ page }) => {
+  await seedAndGo(page, "/hotter/journey/self", []);
+  const answers = page.getByRole("group", { name: "Jouw antwoord" });
+  const open = page.getByRole("button", { name: "In mijn woorden" });
+  await answers.getByRole("button", { name: /Misschien/ }).click();
+  await open.click();
+  await expect(answers).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Volgende" })).toHaveCount(0);
+  const field = page.getByLabel("Waar hangt dat voor jou van af?");
+  await expect(field).toBeFocused();
+  await field.fill("Een voorwaarde voor mij.");
+  await page.getByRole("navigation", { name: "Ervaringen" }).getByRole("link", { name: "Elkaar" }).click();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByText("Een voorwaarde voor mij.", { exact: true })).toHaveCount(0);
+  await open.click();
+  await expect(field).toHaveValue("Een voorwaarde voor mij.");
+  await page.getByRole("button", { name: "Annuleer", exact: true }).click();
+  await expect(open).toBeFocused();
+  await open.click();
+  await expect(field).toHaveValue("");
+});
+
+test("row and card layouts preserve all five answers and require manual progression", async ({ page }) => {
+  await seedAndGo(page, "/hotter/journey/self", []);
+  await page.locator(".journey-labdetails summary").click();
+  const layout = page.getByRole("group", { name: "Antwoordweergave" });
+  const answers = page.getByRole("group", { name: "Jouw antwoord" });
+  for (const name of ["Lijst", "Kaarten"]) {
+    await layout.getByRole("button", { name }).click();
+    for (const button of await answers.getByRole("button").all()) {
+      await button.click();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("heading", { name: "Leiding nemen of geven" })).toBeVisible();
+    }
+    await expect(answers.getByRole("button", { name: /Harde grens/ })).toHaveAttribute("aria-pressed", "true");
+  }
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { startConversation, transitionConversation } from "@/app/hotter/journey/conversationSession";
+import { getConversationRound, startConversation, transitionConversation } from "@/app/hotter/journey/conversationSession";
 import { questionnaireCanonicalProbeTarget } from "@/lib/questionnaireMetadata";
 
 describe("journey conversation", () => {
@@ -77,5 +77,66 @@ describe("journey conversation", () => {
     expect(state.entries[id].status).toBe("hard_no");
     state = transitionConversation(state, { type: "overview" });
     expect(state.mode).toBe("overview");
+  });
+
+  it("keeps a note-only topic eligible and preserves notes through deferral, return and correction", () => {
+    const initial = startConversation();
+    const id = initial.current!.id;
+    const words = "Ik wil eerst mijn grenzen bespreken.";
+    const noted = transitionConversation(initial, { type: "words", id, words });
+    expect(noted.entries[id]).toMatchObject({ status: null, comment: words });
+    expect(getConversationRound(noted.entries).coverage.answered).toBe(0);
+    expect(getConversationRound(noted.entries).queue.map(item => item.kink.id))
+      .toEqual(getConversationRound(initial.entries).queue.map(item => item.kink.id));
+    const skipped = transitionConversation(noted, { type: "skip", id });
+    const back = transitionConversation(skipped, { type: "back" });
+    expect(back.current).toEqual(initial.current);
+    expect(back.entries[id].comment).toBe(words);
+    expect(back.returned).toBe(true);
+    expect(transitionConversation(back, { type: "forward" }).current).toEqual(skipped.current);
+    const choice = transitionConversation(back, { type: "choose", id, status: "yes" });
+    const advanced = transitionConversation(choice, { type: "advance", revision: choice.revision });
+    expect(advanced.current?.relation).toBe("followup");
+    expect(advanced.deferred).not.toContain(id);
+    expect(advanced.entries[id].comment).toBe(words);
+  });
+
+  it("restores the visited sequence once, then drops invalidated forward topics on a correction", () => {
+    const first = startConversation();
+    const id = first.current!.id;
+    const yes = transitionConversation(first, { type: "choose", id, status: "yes" });
+    const followup = transitionConversation(yes, { type: "advance", revision: yes.revision });
+    const next = transitionConversation(followup, { type: "skip", id: followup.current!.id });
+    const backOnce = transitionConversation(next, { type: "back" });
+    const backTwice = transitionConversation(backOnce, { type: "back" });
+    expect(backTwice.current).toEqual(first.current);
+    expect(backTwice.pending).toBe(false);
+    expect(backTwice.entries[id].status).toBe("yes");
+    const replay = transitionConversation(backTwice, { type: "forward" });
+    expect(replay.current).toEqual(followup.current);
+    expect(transitionConversation(replay, { type: "forward" }).current).toEqual(next.current);
+    const corrected = transitionConversation(backTwice, { type: "choose", id, status: "hard_no" });
+    expect(transitionConversation(corrected, { type: "advance", revision: yes.revision })).toBe(corrected);
+    const after = transitionConversation(corrected, { type: "advance", revision: corrected.revision });
+    expect(after.current!.id).not.toBe(followup.current!.id);
+    expect(after.current!.relation).toBe("new");
+    expect(after.history.map(item => item.id)).toEqual([id]);
+    expect(transitionConversation(after, { type: "advance", revision: corrected.revision })).toBe(after);
+  });
+
+  it("invalidates an interrupted acknowledgement, then resumes only on explicit forward", () => {
+    const first = startConversation();
+    const id = first.current!.id;
+    const selected = transitionConversation(first, { type: "choose", id, status: "yes" });
+    const stopped = transitionConversation(selected, { type: "interrupt" });
+    expect(stopped.pending).toBe(false);
+    expect(stopped.returned).toBe(true);
+    expect(transitionConversation(stopped, { type: "advance", revision: selected.revision })).toBe(stopped);
+    const written = transitionConversation(stopped, { type: "words", id, words: "Voor dit moment." });
+    expect(written.current).toEqual(first.current);
+    const next = transitionConversation(written, { type: "forward" });
+    expect(next.current?.relation).toBe("followup");
+    expect(next.history.map(item => item.id)).toEqual([id]);
+    expect(transitionConversation(next, { type: "words", id, words: "Stale" })).toBe(next);
   });
 });

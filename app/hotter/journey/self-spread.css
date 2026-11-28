@@ -1,10 +1,20 @@
 .journey-self .self-subject { font: 600 .86rem/1.4 var(--font-sans); margin-block: .8rem .2rem; }
-.self-words { margin-block: .7rem; border-top: 1px solid var(--j-line); }
-.self-words button { color: var(--j-action); }
-.self-words form { background: var(--j-paper); padding: 1rem; }
-.self-words label { display: block; font: 500 1.35rem/1.25 var(--j-font); }
-.self-words textarea { display: block; width: 100%; margin-block: .7rem; padding: .5rem; border: 1px solid var(--j-control); color: var(--j-ink); background: var(--j-paper); font: inherit; }
-.self-words form div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.topic-writer { padding: clamp(.75rem, 3vw, 1.5rem); background: var(--j-paper); }
+.topic-writer label { display: block; font: 500 1.5rem/1.25 var(--j-font); color: var(--j-ink); }
+.topic-writer textarea { display: block; width: 100%; margin-block: 1rem .5rem; padding: .65rem; border: 1px solid var(--j-control); background: var(--j-paper); color: var(--j-ink); font: inherit; resize: vertical; }
+
+.journey-world[data-answer-layout="rows"] .journey-self .journey-answers {
+  gap: 0; background: var(--j-paper); border-block: 1px solid var(--j-line);
+}
+.journey-world[data-answer-layout="rows"] .journey-self .journey-answer {
+  border-radius: 0; border-block-end-color: var(--j-line);
+}
+.journey-world[data-answer-layout="rows"] .journey-self .journey-answer[data-status="hard_no"] {
+  border-block-end-color: var(--j-hard);
+}
+.journey-world[data-answer-layout="rows"] .journey-self .journey-answer[aria-pressed="true"] {
+  z-index: 1; border-color: var(--j-status);
+}
 .journey-world:not([data-world="control"]) .journey-self .journey-questionhead {
   background-image: none; position: relative; padding-inline: clamp(1rem,3vw,2rem);
 }

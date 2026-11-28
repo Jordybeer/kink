@@ -1,6 +1,6 @@
 # M1 creative gate · Answering, writing and going back
 
-**Status** — Planned for the preview. Owner evaluation follows a working rehearsal. Based on experiment/premium-motion at 094e3e0.
+**Status** — Implemented on the experiment branch. Owner evaluation of automatic progression and cards versus rows remains open at M1. The rehearsal and filmstrip are recorded in the [roadmap](2026-11-26-experience-led-roadmap.md).
 
 ## Outcome
 

@@ -14,8 +14,20 @@ import { initialTogether, type TogetherSession } from "./togetherSession";
 
 type World = "control" | "botanical" | "velvet";
 type Theme = "light" | "dark";
+type AnswerLayout = "cards" | "rows";
 type Material = "recessed" | "raised" | "dynamic";
 type Answer = { words?: string; status: Status | null; private: boolean; curious: boolean };
+// The active document owns interrupted drafts across a lock/unlock remount.
+const draftsByDocument = new WeakMap<Document, Map<string, string>>();
+export function topicDrafts() {
+  let drafts = draftsByDocument.get(document);
+  if (!drafts) {
+    drafts = new Map<string, string>();
+    draftsByDocument.set(document, drafts);
+  }
+  return drafts;
+}
+
 const EMPTY: Answer = { status: null, private: false, curious: false };
 type JourneyContext = {
   world: World; theme: Theme; material: Material;
@@ -58,6 +70,7 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
   const [world, setWorld] = useState<World>("botanical");
   const [theme, setTheme] = useState<Theme>("light");
   const [material, setMaterial] = useState<Material>("dynamic");
+  const [answerLayout, setAnswerLayout] = useState<AnswerLayout>("cards");
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Partial<Record<QuestionId, Answer>>>({});
   const [discussed, setDiscussed] = useState(true);
@@ -75,12 +88,13 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
     setAnswers(prev => ({ ...prev, [id]: { ...(prev[id] ?? EMPTY), ...patch } }));
   }
   function reset() {
+    draftsByDocument.delete(document);
     setIndex(0); setAnswers({}); setDiscussed(true); setNote(""); setRemembered(false); setConversation(null); setRelationship(initialRelationship()); identityOrigin.current = null; setTogether(initialTogether());
     setResetVersion(v => v + 1);
   }
   return <Context.Provider value={{ world, theme, material, index, setIndex, answers, updateAnswer, discussed, setDiscussed, note, setNote, remembered, setRemembered, resetVersion, conversation, setConversation, relationship, setRelationship, identityOrigin, together, setTogether }}>
     <PageShell width="5xl">
-      <div className="journey-world" data-preview-theme={theme} data-world={world} data-material={material}>
+      <div className="journey-world" data-preview-theme={theme} data-world={world} data-material={material} data-answer-layout={answerLayout}>
         <header className="journey-lab">
           <div className="journey-labline">
             <Link href="/hotter/journey" className="journey-wordmark">KinkSync <span>studio</span></Link>
@@ -91,6 +105,7 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
             <div className="journey-labsettings">
               <Choice<World> label="Kleurwereld" value={world} onChange={setWorld} options={[{value:"control",label:"Huidig"},{value:"botanical",label:"Botanisch"},{value:"velvet",label:"Velvet"}]} />
               <Choice<Theme> label="Thema" value={theme} onChange={setTheme} options={[{value:"light",label:"Licht"},{value:"dark",label:"Donker"}]} />
+              {pathname === "/hotter/journey/self" && <Choice<AnswerLayout> label="Antwoordweergave" value={answerLayout} onChange={setAnswerLayout} options={[{ value: "cards", label: "Kaarten" }, { value: "rows", label: "Lijst" }]} />}
               {onSelf && <Choice<Material> label="Materiaal" value={material} onChange={setMaterial} options={[{value:"recessed",label:"Ingedrukt"},{value:"raised",label:"Verheven"},{value:"dynamic",label:"Dynamisch"}]} />}
             </div>
           </details>
