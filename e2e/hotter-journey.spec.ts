@@ -141,3 +141,28 @@ test("row and card layouts preserve all five answers and require manual progress
     await expect(answers.getByRole("button", { name: /Harde grens/ })).toHaveAttribute("aria-pressed", "true");
   }
 });
+
+test("enlarged text leaves room for the topic and both ends of the answer scale", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seedAndGo(page, "/hotter/journey/self", []);
+  await page.addStyleTag({ content: "html { font-size: 200% !important }" });
+  await page.evaluate(() => document.fonts.ready);
+  const study = page.locator(".journey-self");
+  const category = study.getByText("Dynamiek", { exact: true });
+  const lines = await category.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getClientRects().length;
+  });
+  expect(lines).toBe(1);
+  const answer = study.getByRole("button", { name: /^Heel graag/ });
+  const boundary = study.getByRole("button", { name: /^Harde grens/ });
+  for (const choice of [answer, boundary]) {
+    await choice.scrollIntoViewIfNeeded();
+    await expect(choice).toBeInViewport({ ratio: 1 });
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

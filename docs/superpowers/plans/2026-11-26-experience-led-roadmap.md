@@ -297,3 +297,11 @@ Both experimental editions of the manual material study now ask the question onc
 The reviewer preference is Lijst. In Botanical Daylight and Dusk it reads as one set of five choices, with the same selected mark and dashed boundary. Both treatments fit all five choices at 390×844. Rows save 27px of vertical space, retain the same minimum 62.7px tap height, and keep the entire boundary row visible. The 1366px desktop samples retained at least 44px per choice. [Compare cards and rows in both themes](../reviews/journey-m1/answer-layouts.jpg). Cards remain available for comparison. The final layout decision belongs to the owner.
 
 The preview build, TypeScript, icon audit, scoped ESLint and 966 unit tests passed. All 32 focused mobile and desktop browser cases passed, including both navigation modes. The six Control/Botanical deck rehearsals retained all five target positions across the measured opening handoff. Physical iPhone keyboard and motion feel remain open for creative review.
+
+### M1 material study · enlarged type on a narrow screen
+
+At 320×700 with a doubled root font, the outer gutters consumed 80px and the illustration reserved another 160px beside the category and counter. The remaining 16px broke “Dynamiek” across seven lines. When space relative to the text is tight, the material study now borrows width from the outer gutters, releases the illustration space and leaves more room for the answer labels. The heading remains 59.2px in Botanical and Velvet. [Before and after at the same text size](../reviews/journey-m1/large-text-question.jpg).
+
+In the built preview, the first Botanical choice moved from y1601 to y967. The 390px and 1366px rehearsals retained their previous first-choice positions (y379 and y249). In all three candidates and both themes, the category fit on one line and the document stayed within the 320px viewport. At 700px height an enlarged-text reader still scrolls to answer. We kept the full-size question and omitted the decorative plate under space pressure. The ordinary phone compositions retain the plate.
+
+The new regression test reproduced seven lines on the preceding build and exercises the first and last choices at doubled text. The reviewer checked the captured before/after composition in Chromium; the physical iPhone and owner creative evaluation remain open at M1.

@@ -33,3 +33,16 @@
   .journey-world:not([data-world="control"]) .journey-self .journey-questioncopy { clear: both; }
   .journey-world:not([data-world="control"]) .journey-self .journey-response { padding-inline: clamp(1rem,3vw,2rem); }
 }
+
+/* At large text sizes, spend the available width on the question and its answers. */
+[data-page-shell]:has(> .journey-world .journey-self) { container: self-study-page / inline-size; }
+@container self-study-page (max-width: 16em) {
+  .journey-world { margin-inline: min(0px, calc(8px - var(--page-gutter))); }
+  .journey-world .journey-lab { padding-inline: 8px; }
+  .journey-self .journey-response { padding-inline: 8px; }
+  .journey-self .journey-answer { padding-inline: 8px; gap: 8px; }
+  .journey-world:not([data-world="control"]) .journey-self .journey-questionhead { padding: 12px; }
+  .journey-world:not([data-world="control"]) .journey-self .journey-questionhead::before { content: none; }
+  .journey-world:not([data-world="control"]) .journey-self .journey-questionmeta { margin-inline-end: 0; }
+  .journey-world:not([data-world="control"]) .journey-self .journey-questioncopy { padding-block: .5em 0; }
+}
