@@ -29,15 +29,12 @@ export default function SelfStudy() {
       if (!document.hidden) writerTrigger.current?.focus();
     });
   }
-  return <section className="journey-self">
+  return <section className="journey-self" data-writing={writing}>
     <div className="journey-questionhead">
       <div className="journey-questionmeta"><span>{question.category}</span><span>{index + 1} / {QUESTIONS.length}</span></div>
       <div className="journey-questioncopy" key={question.id} aria-live="polite">
-        {writing || world === "control" ? <h1>{question.title}</h1> : <>
-          <h1>{prompts[question.id].opening}</h1>
-          <h2 className="self-subject">{question.title}</h2>
-        </>}
-        {!writing && <p>{question.meaning.slice(0, offset)}<em>{question.emphasis}</em>{question.meaning.slice(offset + question.emphasis.length)}</p>}
+        <h1>{writing || world === "control" ? question.title : prompts[question.id].opening}</h1>
+        {!writing && world === "control" && <p>{question.meaning.slice(0, offset)}<em>{question.emphasis}</em>{question.meaning.slice(offset + question.emphasis.length)}</p>}
       </div>
     </div>
     <div className="journey-response">

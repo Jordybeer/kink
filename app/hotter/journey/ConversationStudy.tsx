@@ -22,6 +22,7 @@ export default function ConversationStudy() {
   const lastTap = useRef<{ id: string; status: string; at: number } | null>(null);
   const state = conversation ?? initial;
   const heading = useRef<HTMLHeadingElement>(null);
+  const focusAfterNavigation = useRef(false);
   const questionHead = useRef<HTMLDivElement>(null);
   const previousWidth = useRef(0);
   const readingHeight = useRef(0);
@@ -48,6 +49,18 @@ export default function ConversationStudy() {
   function dispatch(action: ConversationAction) {
     setConversation(previous => transitionConversation(previous ?? initial, action));
   }
+
+  function navigate(direction: "back" | "forward") {
+    focusAfterNavigation.current = true;
+    dispatch({ type: direction });
+  }
+
+  useLayoutEffect(() => {
+    if (!focusAfterNavigation.current || !heading.current) return;
+    focusAfterNavigation.current = false;
+    heading.current.focus({ preventScroll: true });
+    heading.current.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [state.revision, state.mode]);
 
   useEffect(() => {
     if (!state.pending || state.mode !== "deck") return;
@@ -76,7 +89,11 @@ export default function ConversationStudy() {
 
   useLayoutEffect(() => {
     const node = questionHead.current;
-    if (!node || writerId || isOverview) return;
+    if (!node || isOverview) return;
+    if (writerId) {
+      node.style.removeProperty("min-height");
+      return;
+    }
     // Retain reading space across a handoff. Larger type and longer topics can grow freely.
     function reserveSpace() {
       if (!node) return;
@@ -102,7 +119,7 @@ export default function ConversationStudy() {
       <p>{answered.length ? "Dit heb je zelf aangegeven. Je kunt je antwoorden altijd opnieuw bekijken." : "Neem de tijd. Je hoeft geen antwoord te geven om verder te mogen."}</p>
     </div>
     <div className="journey-response">
-      {!state.current && state.history.length > 0 && <button type="button" className="journey-textaction" onClick={() => dispatch({ type: "back" })}><ArrowLeft size={17} aria-hidden="true"/> Vorige</button>}
+      {!state.current && state.history.length > 0 && <button type="button" className="journey-textaction" onClick={() => navigate("back")}><ArrowLeft size={17} aria-hidden="true"/> Vorige</button>}
       {state.current && <button className="journey-primary conversation-resume" type="button" onClick={() => dispatch({ type: "resume" })}>Verder ontdekken <ArrowRight size={18} aria-hidden="true"/></button>}
       {eligibleDeferred.length > 0 && <button className="journey-textaction conversation-revisit" type="button" onClick={() => dispatch({ type: "revisit" })}><Clock size={18} aria-hidden="true"/> Toon uitgestelde vragen</button>}
       <section className="conversation-ledger">
@@ -141,7 +158,7 @@ export default function ConversationStudy() {
     if (!document.hidden) requestAnimationFrame(() => writerTrigger.current?.focus({ preventScroll: true }));
   }
   const offset = phrase ? presentation.essence.indexOf(phrase) : -1;
-  return <section className="journey-conversation" data-topic={id} data-relation={state.mode === "edit" ? "edit" : state.current?.relation} data-pending={state.pending}>
+  return <section className="journey-conversation" data-writing={writing} data-topic={id} data-relation={state.mode === "edit" ? "edit" : state.current?.relation} data-pending={state.pending}>
     <div ref={questionHead} className="journey-questionhead">
       <div className="journey-questionmeta">
         <span className="conversation-personline"><span className="conversation-avatar" aria-hidden="true">N</span> Noor</span>
@@ -196,8 +213,8 @@ export default function ConversationStudy() {
       </div>
       <div className="conversation-actions">
         {state.mode === "edit" ? <button className="journey-textaction" type="button" onClick={() => dispatch({ type: "overview" })}><ArrowLeft size={17} aria-hidden="true"/> Terug naar mijn perspectief</button> : <>
-          <button className="journey-textaction" type="button" disabled={!state.history.length} onClick={() => dispatch({ type: "back" })}><ArrowLeft size={17} aria-hidden="true"/> Vorige</button>
-          {state.returned && !state.pending && <button type="button" className="journey-textaction" onClick={() => dispatch({ type: "forward" })}>Verder <ArrowRight size={17} aria-hidden="true"/></button>}
+          <button className="journey-textaction" type="button" disabled={!state.history.length} onClick={() => navigate("back")}><ArrowLeft size={17} aria-hidden="true"/> Vorige</button>
+          {state.returned && !state.pending && <button type="button" className="journey-textaction" onClick={() => navigate("forward")}>Verder <ArrowRight size={17} aria-hidden="true"/></button>}
           <button className="journey-textaction" type="button" disabled={state.pending || selected !== null} onClick={() => dispatch({ type: "skip", id })}><Clock size={17} aria-hidden="true"/> Later</button>
           <button className="journey-textaction" type="button" onClick={() => dispatch({ type: "overview" })}><ListBullets size={17} aria-hidden="true"/> Voor nu klaar</button>
         </>}

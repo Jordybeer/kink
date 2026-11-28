@@ -162,3 +162,31 @@ test("a second press begun on the outgoing topic cannot answer the incoming topi
   await expect(deck).toHaveAttribute("data-topic", "titels_aanspreekvormen");
   await expect(deck.locator('.journey-answer[aria-pressed="true"]')).toHaveCount(0);
 });
+
+test("returning to explain Maybe brings the question and writer into reach", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 680 });
+  await seedAndGo(page, path, []);
+  const deck = page.locator(".journey-conversation");
+  const heading = deck.getByRole("heading", { level: 1 });
+  const writer = deck.getByRole("button", { name: "In mijn woorden", exact: true });
+  const maybe = deck.getByRole("button", { name: /^Misschien/ });
+  await maybe.click();
+  await expect(deck).not.toHaveAttribute("data-topic", "dominance_submission");
+  const back = deck.getByRole("button", { name: "Vorige", exact: true });
+  await back.evaluate(button => button.scrollIntoView({ block: "center" }));
+  await back.click();
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect(writer).toBeInViewport({ ratio: 1 });
+  await expect(maybe).toHaveAttribute("aria-pressed", "true");
+  const readingHeight = await deck.locator(".journey-questionhead").evaluate(el => el.clientHeight);
+  await writer.click();
+  await expect(deck.getByRole("textbox", { name: "Waar hangt dat voor jou van af?" })).toBeFocused();
+  expect(await deck.locator(".journey-questionhead").evaluate(el => el.clientHeight)).toBeLessThan(readingHeight);
+  await deck.getByRole("button", { name: "Annuleer" }).click();
+  await expect(writer).toBeFocused();
+  expect(await deck.locator(".journey-questionhead").evaluate(el => el.clientHeight)).toBe(readingHeight);
+  await deck.getByRole("button", { name: "Verder", exact: true }).click();
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+});

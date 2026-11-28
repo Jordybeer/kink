@@ -7,7 +7,7 @@ test("journey entries preserve fictional state across candidate, theme and navig
   const world = page.locator(".journey-world");
   const original = await page.evaluate(() => localStorage.getItem("kink-profiles"));
   const maybe = page.getByRole("group", { name: "Jouw antwoord" }).getByRole("button", { name: /Misschien/ });
-  await expect(page.getByRole("heading", { name: "Leiding nemen of geven" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Spreekt het je aan om samen af te spreken wie de leiding neemt?" })).toBeVisible();
   await maybe.click();
   await expect(maybe).toHaveAttribute("aria-pressed", "true");
   await page.locator(".journey-labdetails summary").click();
@@ -51,7 +51,7 @@ test("material and palette comparison preserves geometry and keyboard selection"
   expect(await limit.evaluate(node => getComputedStyle(node, "::before").animationName)).toBe("none");
   expect(await page.locator(".journey-world").evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
   await page.getByRole("button", { name: "Volgende" }).click();
-  await expect(page.getByRole("heading", { name: "Aanspreektitels" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Spreekt het je aan om afgesproken titels te gebruiken?" })).toBeVisible();
   await expect(limit).toHaveAttribute("aria-pressed", "false");
 });
 
@@ -136,7 +136,7 @@ test("row and card layouts preserve all five answers and require manual progress
     for (const button of await answers.getByRole("button").all()) {
       await button.click();
       await expect(button).toHaveAttribute("aria-pressed", "true");
-      await expect(page.getByRole("heading", { name: "Leiding nemen of geven" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Spreekt het je aan om samen af te spreken wie de leiding neemt?" })).toBeVisible();
     }
     await expect(answers.getByRole("button", { name: /Harde grens/ })).toHaveAttribute("aria-pressed", "true");
   }

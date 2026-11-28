@@ -9,6 +9,7 @@
 .journey-conversation .conversation-copy { min-height: 8.5rem; padding-top: .35rem; animation: none; }
 .journey-conversation .conversation-copy h1 { font-size: 1.84rem; line-height: 1.13; margin-bottom: .5rem; }
 .journey-conversation .conversation-copy p { font-size: .92rem; line-height: 1.4; max-width: 64ch; }
+.journey-conversation[data-writing="true"] .conversation-copy { min-height: 0; }
 .conversation-copy h1:focus,.journey-selfoverview h1:focus { outline: none; }
 .conversation-emphasis { font-weight: 600; background: linear-gradient(currentColor,currentColor) left bottom / 0 1px no-repeat; animation: conversation-ink 280ms var(--j-ease) 50ms forwards; padding-bottom: .1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 @keyframes conversation-ink { to { background-size: 100% 1px; } }
