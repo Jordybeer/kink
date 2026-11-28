@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useRef, type ReactNode, type Dispatch, type SetStateAction, type RefObject } from "react";
+import { createContext, useContext, useState, useRef, useMemo, type ReactNode, type Dispatch, type SetStateAction, type RefObject } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowsClockwise, SlidersHorizontal, CaretDown } from "@phosphor-icons/react";
@@ -82,7 +82,28 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
   const identityOrigin = useRef<IdentityOrigin | null>(null);
   const [together,setTogether] = useState(initialTogether);
   const onSelf = pathname === "/hotter/journey/self" || pathname === ROUTES[0].path;
-  useTopNavActions(NO_ACTIONS, "Ontdekkingsstudio", "/hotter");
+  const isIndex = pathname === "/hotter/journey";
+  const isStudy = ["/hotter/journey/self", "/hotter/journey/connection", "/hotter/journey/together"].includes(pathname);
+  const surface = isIndex ? "studio" : isStudy ? "study" : "experience";
+  const labRef = useRef<HTMLDetailsElement>(null);
+  const actions = useMemo<TopNavAction[]>(() => surface === "experience" ? [{
+    id: "journey-preview-settings",
+    label: "Proefinstellingen",
+    icon: <SlidersHorizontal size={20} aria-hidden="true" />,
+    onClick: () => {
+      const details = labRef.current;
+      if (!details) return;
+      details.open = true;
+      details.querySelector("summary")?.focus({ preventScroll: true });
+      details.scrollIntoView({ block: "start", behavior: "instant" });
+    },
+  }] : NO_ACTIONS, [surface]);
+  const title = isIndex ? "Ontdekkingsstudio" : onSelf ? "Ontdek jezelf · Proef" :
+    pathname.startsWith("/hotter/journey/connection") ? "Ontdek elkaar · Proef" : "Creëer samen · Proef";
+  const backHref = isIndex ? "/hotter" :
+    pathname.startsWith("/hotter/journey/connection/people/") ? ROUTES[1].path :
+    pathname.startsWith("/hotter/journey/together/atelier/") ? ROUTES[2].path : "/hotter/journey";
+  useTopNavActions(actions, title, backHref);
 
   function updateAnswer(id: QuestionId, patch: Partial<Answer>) {
     setAnswers(prev => ({ ...prev, [id]: { ...(prev[id] ?? EMPTY), ...patch } }));
@@ -92,15 +113,13 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
     setIndex(0); setAnswers({}); setDiscussed(true); setNote(""); setRemembered(false); setConversation(null); setRelationship(initialRelationship()); identityOrigin.current = null; setTogether(initialTogether());
     setResetVersion(v => v + 1);
   }
-  return <Context.Provider value={{ world, theme, material, index, setIndex, answers, updateAnswer, discussed, setDiscussed, note, setNote, remembered, setRemembered, resetVersion, conversation, setConversation, relationship, setRelationship, identityOrigin, together, setTogether }}>
-    <PageShell width="5xl">
-      <div className="journey-world" data-preview-theme={theme} data-world={world} data-material={material} data-answer-layout={answerLayout}>
-        <header className="journey-lab">
+  const lab = (
+    <header className="journey-lab">
           <div className="journey-labline">
             <Link href="/hotter/journey" className="journey-wordmark">KinkSync <span>studio</span></Link>
             <span className="journey-sample">Fictieve gegevens</span>
           </div>
-          <details className="journey-labdetails">
+          <details className="journey-labdetails" ref={labRef}>
             <summary><SlidersHorizontal size={17} aria-hidden="true" /> <span>Proefinstellingen <small>{world === "control" ? "Huidig" : world === "botanical" ? "Botanisch" : "Velvet"} · {theme === "light" ? "Licht" : "Donker"}</small></span> <CaretDown size={15} aria-hidden="true" /></summary>
             <div className="journey-labsettings">
               <Choice<World> label="Kleurwereld" value={world} onChange={setWorld} options={[{value:"control",label:"Huidig"},{value:"botanical",label:"Botanisch"},{value:"velvet",label:"Velvet"}]} />
@@ -113,7 +132,14 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
             {ROUTES.map(route => <Link key={route.path} href={route.path} aria-current={pathname === route.path || (route.label === "Jezelf" && onSelf) || (route.label === "Elkaar" && pathname.startsWith("/hotter/journey/connection")) || (route.label === "Samen" && pathname.startsWith("/hotter/journey/together")) ? "page" : undefined}>{route.label}</Link>)}
           </nav>
         </header>
+  );
+  return <Context.Provider value={{ world, theme, material, index, setIndex, answers, updateAnswer, discussed, setDiscussed, note, setNote, remembered, setRemembered, resetVersion, conversation, setConversation, relationship, setRelationship, identityOrigin, together, setTogether }}>
+    <PageShell width="5xl" flush={!isIndex} className={isIndex ? "journey-page" : "journey-page journey-page--open"}>
+      <div className="journey-world" data-journey-surface={surface} data-preview-theme={theme} data-world={world} data-material={material} data-answer-layout={answerLayout}>
+        {surface !== "experience" && lab}
+
         <div key={resetVersion} className="journey-content">{children}</div>
+        {surface === "experience" && lab}
         <footer className="journey-footer">
           <p>Fictieve gegevens. Keuzes blijven in dit bezoek; voorbeeldprofielen staan los van je eigen gegevens.</p>
           <div><button type="button" onClick={reset}><ArrowsClockwise size={16} aria-hidden="true" /> Opnieuw proberen</button><Link className="journey-home" href="/hotter/journey">Studio-overzicht</Link><Link href="/hotter">Materialenstudio</Link><Link href="/hot">Bewegingsstudio</Link></div>

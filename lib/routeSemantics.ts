@@ -49,6 +49,9 @@ export function routeChromeSemantics(
   if (path === "/security") {
     return { title: "Security & privacy", back: "/about", hideBottomNav: true, bottomNavSection: null };
   }
+  if (path === "/hotter/journey" || path.startsWith("/hotter/journey/")) {
+    return { title: "Ontdekkingsstudio", back: path === "/hotter/journey" ? "/hotter" : "/hotter/journey", hideBottomNav: true, bottomNavSection: null };
+  }
   if (path === "/hot" || path.startsWith("/hot/")) {
     return { title: "Bewegingsstudio", back: path === "/hot" ? "/" : "/hot", hideBottomNav: true, bottomNavSection: null };
   }

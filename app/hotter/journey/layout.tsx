@@ -6,6 +6,7 @@ import "./world.css";
 import "./editions.css";
 import "./self-spread.css";
 import "./identity-fit.css";
+import "./open-world.css";
 
 export const metadata: Metadata = {
   title: "Ontdekkingsstudio · KinkSync",

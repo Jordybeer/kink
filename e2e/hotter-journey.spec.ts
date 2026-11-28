@@ -166,3 +166,22 @@ test("enlarged text leaves room for the topic and both ends of the answer scale"
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test("the journey experience opens on the content rather than a framed studio", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedAndGo(page, "/hotter/journey/self/conversation", []);
+  const world = page.locator(".journey-world");
+  const content = world.locator(".journey-content");
+  const lab = world.locator(".journey-lab");
+  await expect(world).toHaveAttribute("data-journey-surface", "experience");
+  await expect(world).toHaveCSS("border-radius", "0px");
+  expect(await world.evaluate(el => Math.round(el.getBoundingClientRect().width))).toBe(390);
+  expect(await content.evaluate(el => !!(el.compareDocumentPosition(el.parentElement!.querySelector(".journey-lab")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await page.getByRole("navigation", { name: "Hoofdnavigatie" }).getByRole("button", { name: "Proefinstellingen" }).click();
+  await expect(lab.locator("details")).toHaveAttribute("open", "");
+  await expect(lab.locator("summary")).toBeFocused();
+  await lab.getByRole("button", { name: "Donker", exact: true }).click();
+  await expect(world).toHaveAttribute("data-preview-theme", "dark");
+  await page.getByRole("navigation", { name: "Hoofdnavigatie" }).getByRole("link", { name: "Terug" }).click();
+  await expect(world).toHaveAttribute("data-journey-surface", "studio");
+});

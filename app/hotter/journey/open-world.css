@@ -1,0 +1,79 @@
+/* M1: the studio is a destination, not a frame around the experience.
+   Layout and chrome overrides apply only while the experimental page is mounted. */
+main.journey-page--open {
+  max-width: none;
+  padding: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.journey-page--open > .journey-world[data-journey-surface] {
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--nav-h));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.journey-page--open .journey-content { flex: 1; }
+.journey-page--open .journey-lab,
+.journey-page--open .journey-footer {
+  width: min(100%, 46rem);
+  margin-inline: auto;
+  padding-inline: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+.journey-world[data-journey-surface="experience"] .journey-lab {
+  border-top: 1px solid var(--j-line);
+  padding-top: .75rem;
+}
+.journey-world[data-journey-surface="experience"] .journey-labline { display: none; }
+.journey-world[data-journey-surface="experience"] .journey-labdetails {
+  scroll-margin-block-start: .5rem;
+}
+/* Center reading material without drawing an enclosing card.
+   On a wide viewport, the question and reading bands extend to the screen edges. */
+.journey-world[data-journey-surface="experience"] .journey-content > section {
+  --journey-reading-inset: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), calc((100% - 44rem) / 2));
+}
+.journey-world[data-journey-surface="experience"] .journey-content :is(
+  .journey-conversation > .journey-questionhead, .journey-selfoverview > .journey-questionhead,
+  .journey-conversation > .journey-response, .journey-selfoverview > .journey-response,
+  .relationship-intro, .relationship-personhero, .relationship-comparehero, .relationship-reading,
+  .atelier-nav, .atelier-intro, .atelier-reading, .atelier-writerbar, .atelier-writerpage
+) { padding-inline: var(--journey-reading-inset, 1rem); }
+.journey-world[data-journey-surface="study"] .journey-content > section {
+  max-width: 58rem;
+  margin-inline: auto;
+}
+/* Keep the actual navigation affordance, but give Botanical its own authored
+   chrome. These custom properties belong to the header only, never the app root. */
+body:has(.journey-page--open .journey-world[data-world="botanical"][data-preview-theme="light"]) header:has(> nav[data-top-nav-variant="content"]) {
+  --bg: #d3dcc6;
+  --text: #243728;
+  --text2: #405642;
+  background: var(--bg) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body:has(.journey-page--open .journey-world[data-world="botanical"][data-preview-theme="dark"]) header:has(> nav[data-top-nav-variant="content"]) {
+  --bg: #193d39;
+  --text: #fff5dc;
+  --text2: #c8dccb;
+  background: var(--bg) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (max-width: 420px) {
+  .journey-world[data-journey-surface="experience"] .journey-content > section {
+    --journey-reading-inset: max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  }
+}
+@media (forced-colors: active) {
+  body:has(.journey-page--open) header:has(> nav[data-top-nav-variant="content"]) {
+    background: Canvas !important;
+  }
+}
