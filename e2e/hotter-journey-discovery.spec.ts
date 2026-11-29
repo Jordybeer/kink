@@ -44,3 +44,13 @@ test("revisited question starts below sticky navigation",async({page})=>{
   const geometry=await page.evaluate(()=>({header:document.querySelector('[data-top-nav-variant="content"]')?.closest("header")?.getBoundingClientRect().bottom??0,title:document.querySelector(".discovery h1")?.getBoundingClientRect().top??0}));
   expect(geometry.title).toBeGreaterThanOrEqual(geometry.header);
 });
+
+test("related question retains its definition",async({page})=>{
+  await page.setViewportSize({width:390,height:844});await seedAndGo(page,path,[]);
+  const deck=page.locator(".discovery");
+  await deck.getByRole("button",{name:/Heel graag/}).click();
+  await expect(deck).toHaveAttribute("data-discovery-step","titles:status");
+  await expect(deck.locator(".discovery-prompt p")).toContainText("Een aanspreekvorm die je samen kiest, los van andere afspraken.");
+  await expect(deck.locator(".discovery-prompt p")).toContainText("Een aanspreekvorm kan een aparte plaats hebben");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+});

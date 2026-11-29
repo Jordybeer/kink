@@ -97,7 +97,7 @@ export default function Discovery() {
         <div className="discovery-prompt" data-writing={writing} data-depth={depth} data-topic={question.topic}>
           <div className="discovery-kicker"><span className="discovery-topic"><span aria-hidden="true"/>{question.label}</span><div className="discovery-kicker-end">{depth&&<span>Verdieping</span>}{!writing&&<button type="button" className="discovery-info" aria-label="Betekenis en veiligheid" onClick={()=>{cancelPending();setInfoOpen(true);}}><Info size={18} aria-hidden="true"/></button>}</div></div>
           <h1 ref={heading} tabIndex={-1} key={current}><Emphasis question={question}/></h1>
-          <p>{bridge??question.hint}</p>
+          <p>{question.hint}{bridge&&<> {bridge}</>}</p>
         </div>
         {writing ?
           <Writer key={current} prompt={question.kind==="words"?question.title:selected==="maybe"?"Waar hangt dat voor jou van af?":"Wat wil je hierover kwijt?"} saved={drafts[current]??state.notes[current]??""} compact={question.kind==="words"} onDraft={value=>{setDrafts(prev=>({...prev,[current]:value}));}} action={question.kind==="words"?"Bewaar en verder":"Bewaar"} onCancel={()=>{setDrafts(prev=>{const next={...prev};delete next[current];return next;});closeWriter();}} onSave={value=>{setDrafts(prev=>{const next={...prev};delete next[current];return next;});if(question.kind==="words")navigate(s=>finishWords(s,current,value));else {setState(s=>saveWords(s,current,value));closeWriter();}}}/>

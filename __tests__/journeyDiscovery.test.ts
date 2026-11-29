@@ -58,3 +58,43 @@ describe("discovery, one action per root",()=>{
     expect(recordAnswer(s,s.current,"maybe").current).toBe(s.current);
   });
 });
+
+describe("explicit corrections invalidate only dependent choices",()=>{
+  function answeredLead(){
+    let s=choose(initial(),"lead:status","yes");
+    s=enterDepth(s,"lead");
+    s=choose(s,s.current,"both");
+    s=choose(s,s.current,"agreement");
+    return finishWords(s,s.current,"Mijn woorden");
+  }
+  it("does not revive a former role or relation after reopening a hard boundary",()=>{
+    const s=answeredLead();
+    const changed=choose(jump(s,"lead:status"),"lead:status","hard_no");
+    const reopened=choose(jump(changed,"lead:status"),"lead:status","yes");
+    expect(depthTarget(reopened,"lead")).toBe("lead:role");
+    expect(reopened.answers["lead:context-both"]).toBeUndefined();
+    expect(reopened.current).toBe("titles:status");
+    expect(reopened.notes["lead:words"]).toBe("Mijn woorden");
+    expect(reopened.history).not.toContain("lead:context-both");
+  });
+  it("asks the role-specific context again after switching roles twice",()=>{
+    let s=back(back(back(answeredLead())));
+    expect(s.current).toBe("lead:role");
+    s=choose(s,"lead:role","lead");
+    expect(s.current).toBe("lead:context-lead");
+    expect(s.answers["lead:context-both"]).toBeUndefined();
+    s=choose(back(s),"lead:role","both");
+    expect(s.current).toBe("lead:context-both");
+    expect(s.answers[s.current]).toBeUndefined();
+  });
+  it("preserves explicit choices on the same path and unrelated subjects",()=>{
+    const s=answeredLead();
+    for(const status of ["yes","willing"]){
+      const updated=choose(jump(s,"lead:status"),"lead:status",status);
+      expect(updated.answers["lead:context-both"]).toBe("agreement");
+    }
+    const independent=choose(jump(s,"cuffs:status"),"cuffs:status","maybe");
+    const changed=choose(jump(independent,"lead:status"),"lead:status","hard_no");
+    expect(changed.answers["cuffs:status"]).toBe("maybe");
+  });
+});

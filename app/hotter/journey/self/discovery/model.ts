@@ -333,7 +333,21 @@ export function recordAnswer(state: State, id: string, value: string): State {
   if(state.current!==id||!isReachable(state,id))return state;
   const n=node(id);
   if(!n||n.kind==="words"||!(n.kind==="status"?statuses.includes(value):n.options.some(o=>o[0]===value)))return state;
-  return {...state,answers:{...state.answers,[id]:value},deferred:n.kind==="status"?state.deferred.filter(t=>t!==n.topic):state.deferred};
+  const answers={...state.answers,[id]:value};
+  const previous=state.answers[id];
+  let history=state.history;
+  // Only a changed branch invalidates dependent choices. Repeating an
+  // answer or moving between yes and willing keeps the same explicit path.
+  // Free text and topic flags remain user-authored, independent context.
+  if(previous!==undefined&&previous!==value&&nextAfter(id,previous,true)!==nextAfter(id,value,true)){
+    const path=activePath(state,n.topic);
+    const retained=new Set(path.slice(0,path.indexOf(id)+1));
+    for(const key of Object.keys(answers)){
+      if(key.startsWith(n.topic+":")&&!retained.has(key))delete answers[key];
+    }
+    history=history.filter(key=>!key.startsWith(n.topic+":")||retained.has(key));
+  }
+  return {...state,answers,history,deferred:n.kind==="status"?state.deferred.filter(t=>t!==n.topic):state.deferred};
 }
 
 /** A catalog relation is only a reason to ask; never a source of answers.
