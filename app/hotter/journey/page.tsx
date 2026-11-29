@@ -18,6 +18,7 @@ export default function JourneyIndex() {
         <div><h2>{chapter.name}</h2><p>{chapter.description}</p></div>
         <ArrowRight size={20} aria-hidden="true" />
       </Link>)}
+      <Link href="/hotter/journey/self/discovery"><div><h2>Nieuwe ontdekkingsproef</h2><p>Drie onderwerpen met verdieping, naast het bestaande gesprek.</p></div><ArrowRight size={20} aria-hidden="true" /></Link>
     </div>
   </section>;
 }

@@ -81,7 +81,8 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
   const [relationship, setRelationship] = useState(initialRelationship);
   const identityOrigin = useRef<IdentityOrigin | null>(null);
   const [together,setTogether] = useState(initialTogether);
-  const onSelf = pathname === "/hotter/journey/self" || pathname === ROUTES[0].path;
+  const isDiscovery = pathname === "/hotter/journey/self/discovery";
+  const onSelf = pathname === "/hotter/journey/self" || pathname === ROUTES[0].path || isDiscovery;
   const isIndex = pathname === "/hotter/journey";
   const isStudy = ["/hotter/journey/self", "/hotter/journey/connection", "/hotter/journey/together"].includes(pathname);
   const surface = isIndex ? "studio" : isStudy ? "study" : "experience";
@@ -122,10 +123,10 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
           <details className="journey-labdetails" ref={labRef}>
             <summary><SlidersHorizontal size={17} aria-hidden="true" /> <span>Proefinstellingen <small>{world === "control" ? "Huidig" : world === "botanical" ? "Botanisch" : "Velvet"} · {theme === "light" ? "Licht" : "Donker"}</small></span> <CaretDown size={15} aria-hidden="true" /></summary>
             <div className="journey-labsettings">
-              <Choice<World> label="Kleurwereld" value={world} onChange={setWorld} options={[{value:"control",label:"Huidig"},{value:"botanical",label:"Botanisch"},{value:"velvet",label:"Velvet"}]} />
+              {!isDiscovery && <Choice<World> label="Kleurwereld" value={world} onChange={setWorld} options={[{value:"control",label:"Huidig"},{value:"botanical",label:"Botanisch"},{value:"velvet",label:"Velvet"}]} />}
               <Choice<Theme> label="Thema" value={theme} onChange={setTheme} options={[{value:"light",label:"Licht"},{value:"dark",label:"Donker"}]} />
               {pathname === "/hotter/journey/self" && <Choice<AnswerLayout> label="Antwoordweergave" value={answerLayout} onChange={setAnswerLayout} options={[{ value: "cards", label: "Kaarten" }, { value: "rows", label: "Lijst" }]} />}
-              {onSelf && <Choice<Material> label="Materiaal" value={material} onChange={setMaterial} options={[{value:"recessed",label:"Ingedrukt"},{value:"raised",label:"Verheven"},{value:"dynamic",label:"Dynamisch"}]} />}
+              {onSelf && !isDiscovery && <Choice<Material> label="Materiaal" value={material} onChange={setMaterial} options={[{value:"recessed",label:"Ingedrukt"},{value:"raised",label:"Verheven"},{value:"dynamic",label:"Dynamisch"}]} />}
             </div>
           </details>
           <nav className="journey-nav" aria-label="Ervaringen">

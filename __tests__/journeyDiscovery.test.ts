@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { activePath, back, choose, finishWords, initial, jump, nextTopic, node, skip, statuses, topics } from "../app/hotter/journey/self/discovery/model";
+
+describe("fictional discovery graph",()=>{
+  for(const topic of topics) for(const status of statuses) it(topic.id+" "+status,()=>{
+    const root=topic.id+":status";
+    let s=choose(jump(initial(),root),root,status);
+    expect(s.answers[root]).toBe(status);
+    expect(back(s).current).toBe(root);
+    if(status==="hard_no") expect(s.current).toBe(nextTopic(root));
+    else expect(s.current.startsWith(topic.id+":")).toBe(true);
+    let count=0;
+    while(s.current.startsWith(topic.id+":")&&count++<5){
+      const n=node(s.current)!;
+      s=n.kind==="words"?finishWords(s,n.id,"Eigen woorden"):choose(s,n.id,n.options[0][0]);
+    }
+    expect(s.current).toBe(nextTopic(root));
+    expect(s.answers[root]).toBe(status);
+    const changed=choose(jump(s,root),root,"hard_no");
+    expect(activePath(changed,topic.id)).toEqual([root]);
+    expect(choose({...jump(initial(),root),guided:false},root,status).current).toBe(nextTopic(root));
+  });
+  it("does not accept stale or invalid answers",()=>{
+    const s=initial();
+    expect(choose(s,"care:status","yes")).toBe(s);
+    expect(choose(s,s.current,"bad")).toBe(s);
+    expect(skip(s).answers).toEqual({});
+  });
+});

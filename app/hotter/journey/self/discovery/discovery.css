@@ -1,0 +1,48 @@
+/* Botanical, without a second container or illustrative plates. Local experiment. */
+.discovery {
+  --d-canvas: #f2eee4; --d-ink: #263d32; --d-muted: #526357; --d-line: #b6c0b1; --d-action: #315d49; --d-focus: #69429a; --d-pressed: #dce5d6;
+  --d-yes: #765324; --d-willing: #32644c; --d-maybe: #315c83; --d-no: #79577c; --d-hard: #9b322b;
+  background: var(--d-canvas); color: var(--d-ink); min-height: calc(100svh - var(--nav-h, 56px)); font-family: var(--font-sans, system-ui); padding: 0 max(1rem,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+}
+.discovery[data-discovery-theme="dark"] { --d-canvas:#1c302b; --d-ink:#f4eddd; --d-muted:#becbbd; --d-line:#62776b; --d-action:#c1d6b4; --d-focus:#e0c3ff; --d-pressed:#344c41; --d-yes:#e4be84; --d-willing:#a6d0b1; --d-maybe:#a9cce6; --d-no:#d3b9df; --d-hard:#f1a8a2; }
+.discovery-inner { width:min(100%,36rem); margin-inline:auto; padding-block: .4rem 1.5rem; }
+.discovery-top { display:flex; align-items:center; justify-content:space-between; gap:.3rem; color:var(--d-muted); font-size:.82rem; border-bottom:1px solid var(--d-line); }
+.discovery button,.discovery summary,.discovery a { min-height:44px; color:var(--d-action); }
+.discovery button { font:inherit; }
+.discovery button:focus-visible,.discovery a:focus-visible,.discovery summary:focus-visible,.discovery textarea:focus-visible { outline:2px solid var(--d-focus); outline-offset:3px; }
+.discovery-progress { font-variant-numeric:tabular-nums; }
+.discovery-prompt { padding-block:clamp(1rem,4vw,2rem) 1rem; min-block-size:12rem; }
+.discovery-kicker { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.25rem .7rem; font-size:.78rem; color:var(--d-muted); font-weight:550; margin-bottom:.75rem; }
+.discovery h1 { font-family:var(--j-font,Georgia,serif); color:var(--d-ink); font-size:clamp(1.95rem,5vw,3rem); line-height:1.13; letter-spacing:-.025em; max-width:23ch; text-wrap:balance; margin:0 0 .55rem; }
+.discovery h1:focus { outline:none; }
+.discovery-prompt p,.discovery-overview>p { font-size:.9rem; color:var(--d-muted); line-height:1.5; }
+.discovery-emphasis { background-image:linear-gradient(var(--d-action),var(--d-action)); background-position:left 95%; background-repeat:no-repeat; background-size:100% 1px; }
+.discovery-answers { border-top:1px solid var(--d-line); }
+.discovery-answer { width:100%; min-height:3.4rem !important; display:flex; align-items:center; gap:.8rem; padding:.45rem .25rem; border:0; border-bottom:1px solid var(--d-line); border-radius:0; text-align:left; color:var(--d-ink)!important; background:transparent; transition:background 160ms ease, box-shadow 160ms ease; --d-status:var(--d-action); }
+.discovery-answer[data-status="yes"] { --d-status:var(--d-yes); } .discovery-answer[data-status="willing"] { --d-status:var(--d-willing); } .discovery-answer[data-status="maybe"] { --d-status:var(--d-maybe); } .discovery-answer[data-status="no"] { --d-status:var(--d-no); } .discovery-answer[data-status="hard_no"] { --d-status:var(--d-hard); }
+.discovery-answer[aria-pressed="true"],.discovery-answer:active { background:var(--d-pressed); box-shadow:inset 0 2px 6px rgb(0 0 0 / .12); }
+.discovery-mark { display:grid; place-items:center; flex:none; width:1.15rem; height:1.15rem; border:1.5px solid var(--d-status); border-radius:50%; color:var(--d-status); font-size:.85rem; line-height:1; }
+.discovery-answer[data-status="hard_no"] .discovery-mark { border-style:dashed; }
+.discovery-answertext { min-width:0; flex:1; display:flex; justify-content:space-between; align-items:baseline; gap:.15rem .65rem; flex-wrap:wrap; }
+.discovery-answertext strong { font-size:1rem; font-weight:600; }
+.discovery-answertext small { font-size:.78rem; color:var(--d-muted); }
+.discovery-actions { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.5rem; margin-block:.4rem; align-items:center; font-size:.86rem; }
+.discovery-actions :is(a,button) { display:inline-flex; align-items:center; }
+.discovery-context { border-top:1px solid var(--d-line); font-size:.85rem; }
+.discovery-context summary { cursor:pointer; padding-block:.7rem; }
+.discovery-context p { color:var(--d-muted); margin:.4rem 0; }
+.discovery-flags { display:flex; flex-wrap:wrap; gap:.35rem .7rem; }
+.discovery-flags button { padding-inline:.25rem; text-decoration:underline; text-underline-offset:.2em; }
+.discovery-flags button[aria-pressed="true"] { font-weight:700; background:var(--d-pressed); }
+.discovery-mode { display:flex; align-items:center; gap:.5rem; min-height:44px; margin-block:.6rem; }
+.discovery-mode input { accent-color:var(--d-action); width:1.15rem; height:1.15rem; flex:none; }
+.discovery-writer label { display:block; font-size:.95rem; color:var(--d-muted); margin-bottom:.5rem; }
+.discovery-writer textarea { width:100%; padding:.7rem; background:var(--d-canvas); color:var(--d-ink); border:1px solid var(--d-line); border-radius:.25rem; resize:vertical; font:inherit; }
+.discovery-overview { padding-block:1.5rem; }
+.discovery-summary { border-top:1px solid var(--d-line); padding:.65rem 0; }
+.discovery-summary button { display:flex; width:100%; gap:.6rem; align-items:center; justify-content:space-between; text-align:left; flex-wrap:wrap; }
+.discovery-summary p { color:var(--d-muted); font-size:.84rem; padding:.2rem 0; }
+.discovery-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; color:var(--d-muted); font-size:.72rem; border-top:1px solid var(--d-line); padding-top:.35rem; margin-top:.75rem; }
+@media (prefers-reduced-motion:no-preference) { .discovery h1 { animation:discovery-in 200ms ease-out both; } .discovery-emphasis { animation:discovery-underline 380ms ease-out both; } @keyframes discovery-in { from {opacity:.72; transform:translateY(3px);} to {opacity:1; transform:none;} } @keyframes discovery-underline {from{background-size:0% 1px;}to{background-size:100% 1px;}} }
+@media (forced-colors:active) { .discovery-emphasis { text-decoration:underline; } .discovery-answer[aria-pressed="true"] { outline:2px solid Highlight; } }
+@media (max-width:350px) { .discovery { padding-inline:12px; } .discovery-prompt{min-block-size:0;} }
