@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { SlidersHorizontal } from "@phosphor-icons/react";
 import Sheet from "@/components/Sheet";
+import { useTheme } from "@/components/ThemeProvider";
 import Discovery from "./Discovery";
 import "./root.css";
 
 export default function FlowRoot() {
-  const [theme,setTheme]=useState<"light"|"dark">("light");
+  const {resolvedTheme:theme,setPreference}=useTheme();
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [revision,setRevision]=useState(0);
   return (
@@ -24,8 +25,8 @@ export default function FlowRoot() {
         <Sheet open={settingsOpen} onClose={()=>setSettingsOpen(false)} title="Proefinstellingen" variant="surface" contentSized scrollable previewTheme={theme}>
           <div className="space-y-4 pb-5">
             <div className="flow-root-theme-options" role="group" aria-label="Thema">
-              <button type="button" aria-pressed={theme==="light"} onClick={()=>setTheme("light")}>Licht</button>
-              <button type="button" aria-pressed={theme==="dark"} onClick={()=>setTheme("dark")}>Donker</button>
+              <button type="button" aria-pressed={theme==="light"} onClick={()=>setPreference("light")}>Licht</button>
+              <button type="button" aria-pressed={theme==="dark"} onClick={()=>setPreference("dark")}>Donker</button>
             </div>
             <button type="button" className="min-h-11 w-full text-sm" onClick={()=>{setSettingsOpen(false);setRevision(n=>n+1);}}>Opnieuw beginnen</button>
           </div>

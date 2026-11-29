@@ -79,7 +79,7 @@ body:has(.journey-world[data-discovery="true"][data-preview-theme="dark"]) heade
 .discovery-prompt p,.discovery-overview>p{font-size:.84rem;line-height:1.5;color:var(--d-text2);}
 .discovery-emphasis{background-image:linear-gradient(var(--d-accent),var(--d-accent));background-position:left 95%;background-repeat:no-repeat;background-size:100% 1px;}
 .discovery-answers {display:grid;gap:.35rem;}
-.discovery-answer {display:flex;align-items:center;gap:.65rem;min-width:0;width:100%;min-height:3.1rem!important;text-align:left;padding:.45rem .7rem;border-radius:.75rem;--d-status:var(--d-accent2);color:var(--d-text)!important;border:1px solid color-mix(in srgb,var(--d-status) 18%,var(--d-border));background:color-mix(in srgb,var(--d-status) 5%,var(--d-surface2));transition:background 160ms ease,border-color 160ms ease,box-shadow 180ms ease;}
+.discovery-answer {display:flex;align-items:center;gap:.65rem;min-width:0;width:100%;min-height:3.1rem!important;text-align:left;padding:.45rem .7rem;border-radius:.75rem;--d-status:var(--d-accent2);color:var(--d-text)!important;border:1px solid color-mix(in srgb,var(--d-status) 24%,var(--d-border));background:color-mix(in srgb,var(--d-status) 5%,var(--d-answer-surface,var(--d-surface2)));transition:background 160ms ease,border-color 160ms ease,box-shadow 180ms ease;}
 .discovery [data-status="yes"]{--d-status:var(--d-yes);}
 .discovery [data-status="willing"]{--d-status:var(--d-willing);}
 .discovery [data-status="maybe"]{--d-status:var(--d-maybe);}
@@ -136,3 +136,56 @@ body:has(.journey-world[data-discovery="true"][data-preview-theme="dark"]) heade
 .discovery-invitation span{display:grid;gap:.1rem;}.discovery-invitation small{font-size:.7rem;color:var(--d-text2);}.discovery-invitation strong{font-size:.83rem;color:var(--d-accent2-text);font-weight:600;}.discovery-invitation svg{flex:none;color:var(--d-accent2-text);}
 .discovery-summary button.discovery-depth-link{width:auto;color:var(--d-accent2-text);font-size:.8rem;justify-content:flex-start;gap:.4rem;}
 
+
+/* Preview sheets are portaled. Set inherited foreground explicitly inside
+   the dialog, not on the document's unrelated default theme. */
+body:has(.journey-world[data-discovery="true"]) [role="dialog"][data-preview-theme] {
+  color:var(--text);
+}
+body:has(.journey-world[data-discovery="true"]) [role="dialog"][data-preview-theme] h2 {
+  color:var(--text);
+}
+.journey-world[data-discovery="true"][data-preview-theme="light"] {
+  --d-answer-surface:var(--d-surface);
+}
+.discovery-context {padding:.35rem 0 .45rem;}
+.discovery-flags {gap:0 .7rem;}
+.discovery-flags button {
+  position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) 14px;
+  min-height:44px;gap:.45rem;align-items:center;
+  text-align:left;padding:.35rem .25rem;border:0;border-bottom:1px solid var(--d-border);
+  border-radius:0;background:transparent;color:var(--d-text2);
+}
+.discovery-flags button[aria-pressed="true"] {
+  border-color:var(--d-accent2-text);color:var(--d-accent2-text);
+  background:color-mix(in srgb,var(--d-accent2) 7%,transparent);
+}
+.discovery-flag-check {opacity:0;}
+.discovery-flags button[aria-pressed="true"] .discovery-flag-check{opacity:1;}
+.discovery-tools button[aria-expanded="true"] .discovery-context-caret{transform:rotate(180deg);}
+.discovery-invitation {
+  border:0;border-radius:0;background:transparent;padding:.35rem 0;
+  gap:.5rem;min-height:44px;justify-content:space-between;
+}
+.discovery-invitation span {display:flex;align-items:baseline;flex-wrap:wrap;gap:.15rem .4rem;}
+.discovery-invitation small {font-size:.77rem;}
+.discovery-invitation strong {font-size:.8rem;}
+.discovery-overview {padding-top:1.15rem;}
+.discovery-overview>p {margin-bottom:.55rem;}
+.discovery-overview>p.discovery-overview-trust {font-size:.75rem;margin-bottom:1rem;}
+.discovery-summary{padding:.35rem 0 .5rem;}
+.discovery-summary-details:empty{display:none;}
+.discovery-summary-details {padding:.25rem .15rem .15rem;}
+.discovery-summary-detail {display:grid;gap:.15rem;padding:.3rem 0;}
+.discovery-summary-detail>span {font-size:.72rem;color:var(--d-text2);}
+.discovery-summary-detail>p {margin:0;padding:0;color:var(--d-text);font-size:.87rem;}
+.discovery-summary p.discovery-summary-flags {font-size:.76rem;color:var(--d-accent2-text);padding:.35rem 0;}
+.discovery-summary button.discovery-depth-link{min-height:44px;}
+@media(prefers-reduced-motion:no-preference){
+ .discovery-context{animation:flow-context 220ms var(--d-arrive) both;}
+ .discovery-context-caret,.discovery-flag-check{transition:transform 180ms var(--d-arrive),opacity 180ms var(--d-arrive);}
+ @keyframes flow-context{from{opacity:.82;transform:translateY(-3px);}to{opacity:1;transform:none;}}
+}
+@media(forced-colors:active){
+ .discovery-flags button[aria-pressed="true"]{outline:2px solid Highlight;outline-offset:-2px;}
+}

@@ -51,3 +51,35 @@ test("Reduced motion keeps explicit selection without spatial animation",async({
   await expect(deck.locator(".discovery-invitation")).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+test("Flow safety heading uses the dialog theme even when the OS is dark",async({page})=>{
+  test.skip(process.env.FLOW_PREVIEW!=="1","Run with FLOW_PREVIEW=1.");
+  await page.emulateMedia({colorScheme:"dark"});
+  await page.setViewportSize({width:390,height:844});await page.goto("/");
+  const root=page.locator("[data-flow-root]");
+  await expect(root.locator(".discovery")).toHaveAttribute("data-discovery-step","lead:status");
+  await root.getByRole("button",{name:"Proefinstellingen"}).click();
+  await page.getByRole("button",{name:"Licht",exact:true}).click();
+  await page.getByRole("button",{name:"Proefinstellingen sluiten"}).click();
+  await root.getByRole("button",{name:"Betekenis en veiligheid"}).click();
+  const dialog=page.getByRole("dialog",{name:"Betekenis en veiligheid"});
+  await expect(dialog).toHaveAttribute("data-preview-theme","light");
+  await expect(dialog.getByRole("heading",{name:"Betekenis en veiligheid"})).toHaveCSS("color","rgb(41, 31, 39)");
+  await dialog.getByRole("button",{name:"Betekenis en veiligheid sluiten"}).click();
+  await expect(root.locator(".discovery")).toHaveAttribute("data-discovery-step","lead:status");
+});
+test("Flow context keeps status independent and conceals private depth in overview",async({page})=>{
+  test.skip(process.env.FLOW_PREVIEW!=="1","Run with FLOW_PREVIEW=1.");
+  await page.setViewportSize({width:390,height:844});await page.goto("/");
+  const deck=page.locator("[data-flow-root] .discovery");
+  await expect(deck).toHaveAttribute("data-discovery-step","lead:status");
+  await deck.getByRole("button",{name:"Context",exact:true}).click();
+  await deck.getByRole("button",{name:"Privé",exact:true}).click();
+  await expect(deck.getByRole("button",{name:"Privé",exact:true})).toHaveAttribute("aria-pressed","true");
+  await deck.getByRole("button",{name:/Heel graag/}).click();
+  await expect(deck.locator(".discovery-invitation")).toHaveCount(0);
+  await deck.getByRole("button",{name:"Overzicht"}).click();
+  const privateRow=deck.locator(".discovery-summary").filter({hasText:"Machtsdynamiek"});
+  await expect(privateRow.getByText("Privéantwoord")).toBeVisible();
+  await expect(privateRow.getByRole("button",{name:"Verder verkennen"})).toHaveCount(0);
+});

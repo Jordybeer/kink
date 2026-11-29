@@ -50,7 +50,7 @@ test("related question retains its definition",async({page})=>{
   const deck=page.locator(".discovery");
   await deck.getByRole("button",{name:/Heel graag/}).click();
   await expect(deck).toHaveAttribute("data-discovery-step","titles:status");
-  await expect(deck.locator(".discovery-prompt p")).toContainText("Een aanspreekvorm die je samen kiest, los van andere afspraken.");
-  await expect(deck.locator(".discovery-prompt p")).toContainText("Een aanspreekvorm kan een aparte plaats hebben");
+  await expect(deck.locator(".discovery-reading-copy p")).toContainText("Een aanspreekvorm die je samen kiest, los van andere afspraken.");
+  await expect(deck.locator(".discovery-reading-copy p")).toContainText("Een aanspreekvorm kan een aparte plaats hebben");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
 });

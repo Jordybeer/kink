@@ -9,7 +9,7 @@
 .discovery[data-topic="care"]{--d-topic:var(--d-category-aftercare);}
 .discovery-prompt::before {
   color:color-mix(in srgb,var(--d-topic) 12%,transparent);
-  background:radial-gradient(ellipse at 22% 30%,currentColor,transparent 72%);
+  background:radial-gradient(ellipse closest-side at 42% 48%,currentColor 0%,transparent 100%);
 }
 .discovery-reading-slot,.discovery-reading-reserve {display:grid;min-width:0;}
 .discovery-reading-copy,.discovery-reading-reserve,.discovery-reading-sample {grid-area:1/1;min-width:0;align-self:start;}
@@ -24,7 +24,7 @@
   opacity:0;
 }
 .discovery-answer:active::before,.discovery-answer[data-acknowledging="true"]::before {opacity:1;}
-.discovery-answer[aria-pressed="true"] {background:color-mix(in srgb,var(--d-status) 15%,var(--d-surface2));}
+.discovery-answer[aria-pressed="true"] {background:color-mix(in srgb,var(--d-status) 15%,var(--d-answer-surface,var(--d-surface2)));}
 .discovery-answer .discovery-mark>*{grid-area:1/1;}
 .discovery-answer .discovery-mark svg {opacity:0;}
 .discovery-answer[aria-pressed="true"] .discovery-mark svg {opacity:1;}

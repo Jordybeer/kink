@@ -135,13 +135,13 @@ export default function Discovery({theme,paused=false}: {theme:"light"|"dark";pa
           </div>}
           <div className="discovery-tools">
             <button type="button" ref={origin} onClick={()=>{cancelPending();setWriting(true);}}><PencilSimple size={17} aria-hidden="true"/>{state.notes[current]||drafts[current]?"Mijn woorden":"In mijn woorden"}</button>
-            {question.kind!=="words"&&<button type="button" aria-expanded={contextOpen} onClick={()=>{cancelPending();setContextOpen(v=>!v);}}><CaretDown size={15} aria-hidden="true"/> Context{topicFlags.length>0&&<span className="discovery-count">{topicFlags.length}</span>}</button>}
+            {question.kind!=="words"&&<button type="button" aria-expanded={contextOpen} onClick={()=>{cancelPending();setContextOpen(v=>!v);}}><CaretDown className="discovery-context-caret" size={15} aria-hidden="true"/> Context{topicFlags.length>0&&<span className="discovery-count">{topicFlags.length}</span>}</button>}
           </div>
           {contextOpen&&question.kind!=="words"&&<div className="discovery-context">
-            <p>Extra context bij dit onderwerp. Je voorkeur blijft onveranderd.</p>
+            <p>Voeg toe wat bij dit onderwerp past. Je voorkeur verandert niet.</p>
             <div className="discovery-flags">{[
               {label:"Privé",icon:EyeSlash},{label:"Nieuwsgierig",icon:Star},{label:"Eerst vragen",icon:ShieldCheck},{label:"Eerste keer",icon:NumberCircleOne}
-            ].map(({label,icon:Icon})=><button type="button" key={label} aria-pressed={topicFlags.includes(label)} onClick={()=>setState(s=>toggleFlag(s,question.topic,label))}><Icon size={16} aria-hidden="true"/>{label}{topicFlags.includes(label)&&<Check size={13} aria-hidden="true"/>}</button>)}</div>
+            ].map(({label,icon:Icon})=><button type="button" key={label} aria-pressed={topicFlags.includes(label)} onClick={()=>setState(s=>toggleFlag(s,question.topic,label))}><Icon size={18} aria-hidden="true"/><span>{label}</span><Check className="discovery-flag-check" size={14} aria-hidden="true"/></button>)}</div>
           </div>}
           {offerTopic&&!pending&&<button type="button" className="discovery-invitation" onClick={()=>navigate(s=>enterDepth(s,offerTopic.id))}><span><small>Optioneel verder over</small><strong>{offerTopic.label}</strong></span><ArrowRight size={17} aria-hidden="true"/></button>}
           {question.kind==="status"&&selected&&!pending&&depthTarget(state,question.topic)&&<button type="button" className="discovery-invitation" onClick={()=>navigate(s=>enterDepth(s,question.topic))}><span><small>Verder over dit onderwerp</small><strong>{question.label}</strong></span><ArrowRight size={17} aria-hidden="true"/></button>}
@@ -152,10 +152,10 @@ export default function Discovery({theme,paused=false}: {theme:"light"|"dark";pa
           </div>
         </>}
       </>: <div className="discovery-overview">
-        <div className="discovery-kicker">Jouw perspectief · proef</div>
-        <h1 ref={heading} tabIndex={-1}>Jouw voorkeuren</h1>
-        <p>Wat jij zelf hebt aangegeven. Een voorkeur is geen toestemming. Privéantwoorden en eigen woorden blijven verborgen.</p>
-        {topics.map(topic=>{const root=topic.id+":status";const status=STATUS_ORDER.find(value=>value===state.answers[root]);const privateTopic=(state.flags[topic.id]??[]).includes("Privé");return <div className="discovery-summary" key={topic.id}><button type="button" onClick={()=>navigate(s=>jump(s,root),true)}><strong>{topic.label}</strong><span className="discovery-summary-status" data-status={privateTopic?"open":status??"open"}>{status&&!privateTopic&&<span className="discovery-dot" aria-hidden="true"/>}{privateTopic?"Privéantwoord":status?STATUS_LABEL[status]:"Open"} <ArrowRight size={15} aria-hidden="true"/></span></button>{!privateTopic&&activePath(state,topic.id).slice(1).map(id=>{const n=node(id);const value=n?.options.find(o=>o[0]===state.answers[id])?.[1];return value?<p key={id}>{value}</p>:null;})}{!privateTopic&&(state.flags[topic.id]??[]).length>0&&<p>{state.flags[topic.id].join(" · ")}</p>}{depthTarget(state,topic.id)&&<button type="button" className="discovery-depth-link" onClick={()=>navigate(s=>enterDepth(s,topic.id))}>Verder verkennen <ArrowRight size={14} aria-hidden="true"/></button>}</div>;})}
+        <h1 ref={heading} tabIndex={-1}>Jouw perspectief</h1>
+        <p>Dit heb je zelf aangegeven. Je kunt je antwoorden opnieuw bekijken of verder verkennen.</p>
+        <p className="discovery-overview-trust">Een voorkeur is geen toestemming. Privéantwoorden en eigen woorden blijven verborgen.</p>
+        {topics.map(topic=>{const root=topic.id+":status";const status=STATUS_ORDER.find(value=>value===state.answers[root]);const privateTopic=(state.flags[topic.id]??[]).includes("Privé");return <div className="discovery-summary" key={topic.id}><button type="button" onClick={()=>navigate(s=>jump(s,root),true)}><strong>{topic.label}</strong><span className="discovery-summary-status" data-status={privateTopic?"open":status??"open"}>{status&&!privateTopic&&<span className="discovery-dot" aria-hidden="true"/>}{privateTopic?"Privéantwoord":status?STATUS_LABEL[status]:"Open"} <ArrowRight size={15} aria-hidden="true"/></span></button>{!privateTopic&&<div className="discovery-summary-details">{activePath(state,topic.id).slice(1).map(id=>{const n=node(id);const value=n?.options.find(o=>o[0]===state.answers[id])?.[1];return value?<div className="discovery-summary-detail" key={id}><span>{n?.title}</span><p>{value}</p></div>:null;})}{(state.flags[topic.id]??[]).length>0&&<p className="discovery-summary-flags">{state.flags[topic.id].join(" · ")}</p>}</div>}{!privateTopic&&depthTarget(state,topic.id)&&<button type="button" className="discovery-depth-link" onClick={()=>navigate(s=>enterDepth(s,topic.id))}>Verder verkennen <ArrowRight size={14} aria-hidden="true"/></button>}</div>;})}
         <div className="discovery-actions"><button type="button" onClick={()=>{setDrafts({});navigate(()=>initial());}}>Opnieuw beginnen</button><button type="button" disabled={!canGoBack} onClick={()=>navigate(back,true)}>Vorige vraag</button></div>
       </div>}
       <footer className="discovery-foot">Fictieve proef · geen profielopslag</footer>
