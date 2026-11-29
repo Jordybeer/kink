@@ -3,7 +3,7 @@ export const topics = [
   {
     "id": "lead",
     "label": "Machtsdynamiek",
-    "title": "Hoe sta je tegenover het afspreken van een machtsdynamiek?",
+    "title": "Spreekt een afgesproken machtsdynamiek je aan?",
     "hint": "Samen afspreken wie welke verantwoordelijkheid neemt.",
     "role": "Welke rol past bij jou?",
     "roles": [
@@ -67,7 +67,7 @@ export const topics = [
   {
     "id": "cuffs",
     "label": "Bondage · manchetten",
-    "title": "Hoe sta je tegenover het gebruik van leren manchetten?",
+    "title": "Spreken leren manchetten je aan?",
     "hint": "Manchetten om de polsen of enkels.",
     "role": "Welke rol spreekt je daarbij aan?",
     "roles": [
@@ -131,7 +131,7 @@ export const topics = [
   {
     "id": "care",
     "label": "Nazorg",
-    "title": "Hoe sta je tegenover bewust tijd maken voor nazorg?",
+    "title": "Maak je graag bewust tijd voor nazorg?",
     "hint": "Aandacht voor elkaars behoeften na een intens moment.",
     "role": "Welke vorm van nazorg past bij jou?",
     "roles": [

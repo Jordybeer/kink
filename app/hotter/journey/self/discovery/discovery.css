@@ -125,3 +125,7 @@ body:has(.journey-world[data-discovery="true"][data-preview-theme="dark"]) heade
 @container(max-width:20em){.discovery-prompt{min-block-size:0;}.discovery-answertext{display:grid;}.discovery-flags{grid-template-columns:1fr;}}
 
 .discovery-mode{display:flex;align-items:center;gap:.5rem;min-height:44px;}.discovery-mode input{width:1rem;height:1rem;accent-color:var(--d-accent-text);flex:none;}
+
+/* Information stays directly available before every explicit preference. */
+.discovery-kicker{min-height:44px;margin-bottom:.3rem;}.discovery-kicker-end{display:flex;align-items:center;gap:.35rem;}.discovery-info{width:44px;display:grid;place-items:center;flex:none;color:var(--d-text2);}.discovery-prompt{padding-block:.25rem .8rem;min-block-size:9.5rem;}.discovery-prompt[data-writing="true"]{min-block-size:0;}.discovery-prompt::before{inset-inline:0;}.discovery-info:active{color:var(--d-accent-text);}
+@container(max-width:20em){.discovery-prompt{min-block-size:0;}}

@@ -47,7 +47,7 @@ export default function Discovery() {
   function cancelPending() { if(timer.current!==null)window.clearTimeout(timer.current);timer.current=null;active.current=false;setPending(null); }
   function navigate(fn:(s:State)=>State) { cancelPending();setWriting(false);setContextOpen(false);setInfoOpen(false);setState(fn); }
   useEffect(() => {
-    function hide() { if(document.hidden){if(timer.current!==null)window.clearTimeout(timer.current);timer.current=null;active.current=false;setPending(null);setWriting(false);pressedStep.current=null;} }
+    function hide() { if(document.hidden){setContextOpen(false);setInfoOpen(false);if(timer.current!==null)window.clearTimeout(timer.current);timer.current=null;active.current=false;setPending(null);setWriting(false);pressedStep.current=null;} }
     document.addEventListener("visibilitychange",hide);
     return ()=>{document.removeEventListener("visibilitychange",hide);if(timer.current!==null)window.clearTimeout(timer.current);};
   },[]);
@@ -74,7 +74,7 @@ export default function Discovery() {
     const id=current;
     // The preference is authoritative immediately; interruption only cancels progression.
     setState(s=>recordAnswer(s,id,value));
-    timer.current=window.setTimeout(()=>{timer.current=null;active.current=false;setPending(null);setState(s=>choose(s,id,value));},180);
+    timer.current=window.setTimeout(()=>{timer.current=null;active.current=false;setPending(null);setContextOpen(false);setInfoOpen(false);setState(s=>choose(s,id,value));},180);
   }
   function closeWriter(){setWriting(false);requestAnimationFrame(()=>origin.current?.focus({preventScroll:true}));}
   const selected=state.answers[current];
@@ -91,8 +91,8 @@ export default function Discovery() {
         {question&&<button type="button" className="discovery-overview-link" onClick={()=>navigate(s=>jump(s,"overview"))}>Overzicht <ArrowRight size={14} aria-hidden="true"/></button>}
       </header>
       {question ? <>
-        <div className="discovery-prompt" data-depth={depth} data-topic={question.topic}>
-          <div className="discovery-kicker"><span className="discovery-topic"><span aria-hidden="true"/>{question.label}</span>{depth&&<span>Verdieping</span>}</div>
+        <div className="discovery-prompt" data-writing={writing} data-depth={depth} data-topic={question.topic}>
+          <div className="discovery-kicker"><span className="discovery-topic"><span aria-hidden="true"/>{question.label}</span><div className="discovery-kicker-end">{depth&&<span>Verdieping</span>}{!writing&&<button type="button" className="discovery-info" aria-label="Betekenis en veiligheid" onClick={()=>{cancelPending();setInfoOpen(true);}}><Info size={18} aria-hidden="true"/></button>}</div></div>
           <h1 ref={heading} tabIndex={-1} key={current}><Emphasis question={question}/></h1>
           <p>{question.hint}</p>
         </div>
@@ -104,7 +104,7 @@ export default function Discovery() {
           </div>}
           <div className="discovery-tools">
             <button type="button" ref={origin} onClick={()=>{cancelPending();setWriting(true);}}><PencilSimple size={17} aria-hidden="true"/>{state.notes[current]||drafts[current]?"Mijn woorden":"In mijn woorden"}</button>
-            {question.kind!=="words"&&<button type="button" aria-expanded={contextOpen} onClick={()=>setContextOpen(v=>!v)}><CaretDown size={15} aria-hidden="true"/> Context{topicFlags.length>0&&<span className="discovery-count">{topicFlags.length}</span>}</button>}
+            {question.kind!=="words"&&<button type="button" aria-expanded={contextOpen} onClick={()=>{cancelPending();setContextOpen(v=>!v);}}><CaretDown size={15} aria-hidden="true"/> Context{topicFlags.length>0&&<span className="discovery-count">{topicFlags.length}</span>}</button>}
           </div>
           {contextOpen&&question.kind!=="words"&&<div className="discovery-context">
             <p>Extra context bij dit onderwerp. Je voorkeur blijft onveranderd.</p>
@@ -112,7 +112,6 @@ export default function Discovery() {
               {label:"Privé",icon:EyeSlash},{label:"Nieuwsgierig",icon:Star},{label:"Eerst vragen",icon:ShieldCheck},{label:"Eerste keer",icon:NumberCircleOne}
             ].map(({label,icon:Icon})=><button type="button" key={label} aria-pressed={topicFlags.includes(label)} onClick={()=>setState(s=>toggleFlag(s,question.topic,label))}><Icon size={16} aria-hidden="true"/>{label}{topicFlags.includes(label)&&<Check size={13} aria-hidden="true"/>}</button>)}</div>
             <label className="discovery-mode"><input type="checkbox" checked={!state.guided} onChange={event=>{const guided=!event.target.checked;if(!guided&&depth)navigate(s=>skip({...s,guided:false}));else setState(s=>({...s,guided}));}}/> Snel invullen (geen verdieping)</label>
-            <button className="discovery-text" type="button" onClick={()=>setInfoOpen(true)}><Info size={16} aria-hidden="true"/> Betekenis en veiligheid</button>
           </div>}
           <div className="discovery-actions discovery-navigation">
             <button type="button" disabled={!canGoBack} onClick={()=>navigate(back)}><ArrowCounterClockwise size={16} aria-hidden="true"/> Vorige vraag</button>
@@ -127,7 +126,7 @@ export default function Discovery() {
         {topics.map(topic=>{const root=topic.id+":status";const status=STATUS_ORDER.find(value=>value===state.answers[root]);return <div className="discovery-summary" key={topic.id}><button type="button" onClick={()=>navigate(s=>jump(s,root))}><strong>{topic.label}</strong><span className="discovery-summary-status" data-status={status??"open"}>{status&&<span className="discovery-dot" aria-hidden="true"/>}{status?STATUS_LABEL[status]:"Open"} <ArrowRight size={15} aria-hidden="true"/></span></button>{activePath(state,topic.id).slice(1).map(id=>{const n=node(id);const value=n?.options.find(o=>o[0]===state.answers[id])?.[1];return value?<p key={id}>{value}</p>:null;})}{(state.flags[topic.id]??[]).length>0&&<p>{state.flags[topic.id].join(" · ")}</p>}</div>;})}
         <div className="discovery-actions"><button type="button" onClick={()=>{setDrafts({});navigate(()=>initial());}}>Opnieuw beginnen</button><button type="button" disabled={!canGoBack} onClick={()=>navigate(back)}>Vorige vraag</button></div>
       </div>}
-            <footer className="discovery-foot">Fictieve proef · geen profielopslag</footer>
+      <footer className="discovery-foot">Fictieve proef · geen profielopslag</footer>
       <Sheet open={infoOpen} onClose={()=>setInfoOpen(false)} title="Betekenis en veiligheid" variant="surface" contentSized scrollable previewTheme={theme}>
         <div className="space-y-3 pb-4 text-sm" style={{color:"var(--text2)"}}>
           <p>Een voorkeur is geen toestemming. Bespreek grenzen en afspraken vooraf; toestemming kan altijd worden ingetrokken.</p>
