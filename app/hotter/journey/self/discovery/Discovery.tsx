@@ -37,7 +37,7 @@ export default function Discovery() {
   const active = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const origin = useRef<HTMLButtonElement>(null);
-  const lastPointer = useRef(-Infinity);
+  const lastPointer = useRef<{ step:string; value:string; at:number }|null>(null);
   const current = state.current;
   const question = node(current);
   const completed = topics.filter(t=>state.answers[t.id+":status"]).length;
@@ -52,8 +52,9 @@ export default function Discovery() {
   function answer(value:string,event:MouseEvent<HTMLButtonElement>) {
     if(active.current)return;
     const now=performance.now();
-    if(event.detail>0&&(pressedStep.current!==current||now-lastPointer.current<360))return;
-    if(event.detail>0)lastPointer.current=now;
+    const previous=lastPointer.current;
+    if(event.detail>0&&(pressedStep.current!==current||(previous&&previous.step!==current&&previous.value===value&&now-previous.at<360)))return;
+    if(event.detail>0)lastPointer.current={step:current,value,at:now};
     active.current=true;
     setPending(value);
     const id=current;
