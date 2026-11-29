@@ -1,64 +1,60 @@
-import { describe, expect, it } from "vitest";
-import { activePath, back, choose, finishWords, initial, isReachable, jump, nextTopic, node, recordAnswer, skip, statuses, topics } from "../app/hotter/journey/self/discovery/model";
+import { describe,expect,it } from "vitest";
+import { activePath,back,bridgeText,choose,depthTarget,enterDepth,finishWords,initial,isReachable,jump,node,recordAnswer,skip,statuses,toggleFlag,topics,visibleOffer } from "../app/hotter/journey/self/discovery/model";
 
-describe("fictional discovery graph",()=>{
-  for(const topic of topics) for(const status of statuses) it(topic.id+" "+status,()=>{
-    const root=topic.id+":status";
-    let s=choose(jump(initial(),root),root,status);
-    expect(s.answers[root]).toBe(status);
-    expect(back(s).current).toBe(root);
-    if(status==="hard_no") expect(s.current).toBe(nextTopic(root));
-    else expect(s.current.startsWith(topic.id+":")).toBe(true);
-    let count=0;
-    while(s.current.startsWith(topic.id+":")&&count++<5){
+describe("discovery, one action per root",()=>{
+  for(const status of statuses)it("covers roots without forced depth: "+status,()=>{
+    let s=initial();
+    for(let i=0;i<topics.length;i++){
       const n=node(s.current)!;
-      s=n.kind==="words"?finishWords(s,n.id,"Eigen woorden"):choose(s,n.id,n.options[0][0]);
+      expect(n.kind).toBe("status");
+      const source=n.topic;
+      s=choose(s,n.id,status);
+      expect(s.answers[n.id]).toBe(status);
+      expect(s.current==="overview"||node(s.current)?.kind==="status").toBe(true);
+      expect(visibleOffer(s)).toBe(status==="hard_no"?null:source);
     }
-    expect(s.current).toBe(nextTopic(root));
-    expect(s.answers[root]).toBe(status);
-    const changed=choose(jump(s,root),root,"hard_no");
-    expect(activePath(changed,topic.id)).toEqual([root]);
-    expect(choose({...jump(initial(),root),guided:false},root,status).current).toBe(nextTopic(root));
+    expect(s.current).toBe("overview");
+    expect(Object.keys(s.answers)).toHaveLength(topics.length);
   });
-  it("does not accept stale or invalid answers",()=>{
-    const s=initial();
-    expect(choose(s,"care:status","yes")).toBe(s);
-    expect(choose(s,s.current,"bad")).toBe(s);
-    expect(skip(s).answers).toEqual({});
+  it("uses the existing canonical connection without filling the target",()=>{
+    const s=choose(initial(),"lead:status","yes");
+    expect(s.current).toBe("titles:status");
+    expect(s.answers["titles:status"]).toBeUndefined();
+    expect(bridgeText(s)).toBeTruthy();
+    expect(bridgeText(toggleFlag(s,"lead","Privé"))).toBeNull();
+    expect(visibleOffer(toggleFlag(s,"lead","Privé"))).toBeNull();
   });
-});
-
-describe("explicit contextual answers",()=>{
-  it("chooses distinct role-specific followups and conceals obsolete paths",()=>{
+  it("lets a user explicitly follow a thread and connect independent topics",()=>{
     let s=choose(initial(),"lead:status","yes");
+    s=enterDepth(s,"lead");
+    expect(s.current).toBe("lead:role");
     s=choose(s,s.current,"both");
     expect(s.current).toBe("lead:context-both");
-    expect(node(s.current)?.title).toBe("Wat bepaalt voor jou welke rol past?");
-    s=choose(s,s.current,"mood");
-    s=back(back(s));
-    expect(s.current).toBe("lead:role");
-    s=choose(s,s.current,"lead");
-    expect(s.current).toBe("lead:context-lead");
-    expect(activePath(s,"lead")).not.toContain("lead:context-both");
+    s=choose(s,s.current,"agreement");
+    expect(s.current).toBe("lead:words");
+    s=finishWords(s,s.current,"Mijn woorden");
+    expect(s.current).toBe("care:status");
+    expect(bridgeText(s)).toBeTruthy();
+    expect(s.answers["care:status"]).toBeUndefined();
+    expect(s.notes["lead:words"]).toBe("Mijn woorden");
+    expect(depthTarget(s,"lead")).toBeNull();
+    const changed=choose(jump(s,"lead:status"),"lead:status","hard_no");
+    expect(activePath(changed,"lead")).toEqual(["lead:status"]);
+    expect(depthTarget(changed,"lead")).toBeNull();
+    let b=changed;for(let i=0;i<changed.history.length;i++){b=back(b);expect(isReachable(b,b.current)).toBe(true);}
   });
-  it("retains a selection before movement",()=>{
-    const s=recordAnswer(initial(),"lead:status","maybe");
-    expect(s.current).toBe("lead:status");
-    expect(s.answers["lead:status"]).toBe("maybe");
-    expect(choose(s,s.current,"maybe").current).toBe("lead:maybe");
+  it("can resume a deferred root from overview; no repeated skip loop",()=>{
+    let s=initial();for(let i=0;i<topics.length;i++)s=skip(s);
+    expect(s.current).toBe("overview");expect(s.answers).toEqual({});
+    s=choose(jump(s,"lead:status"),"lead:status","maybe");
+    expect(s.deferred).not.toContain("lead");
+    expect(s.current).toBe("overview");
+    expect(enterDepth(s,"lead").current).toBe("lead:maybe");
   });
-});
-
-it("history cannot re-open depth after changing a root to a hard boundary",()=>{
-  let s=choose(initial(),"lead:status","yes");
-  s=choose(s,s.current,"both");
-  s=choose(s,s.current,"mood");
-  s=finishWords(s,s.current,"Private context");
-  s=jump(s,"overview");
-  s=choose(jump(s,"lead:status"),"lead:status","hard_no");
-  for(let i=0;i<12;i++){
-    s=back(s);
-    expect(isReachable(s,s.current)).toBe(true);
-    expect(s.current==="overview"||s.current==="lead:status"||s.current==="cuffs:status").toBe(true);
-  }
+  it("ignores stale answers and records before movement",()=>{
+    const s=initial();
+    expect(choose(s,"care:status","yes")).toBe(s);
+    expect(choose(s,s.current,"invalid")).toBe(s);
+    expect(recordAnswer(s,s.current,"maybe").current).toBe(s.current);
+  });
 });

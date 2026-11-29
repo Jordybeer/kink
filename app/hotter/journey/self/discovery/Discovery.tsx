@@ -5,7 +5,7 @@ import { ArrowCounterClockwise, ArrowRight, CaretDown, Check, EyeSlash, PencilSi
 import { STATUS_HINT, STATUS_LABEL, STATUS_ORDER } from "@/lib/statusLabels";
 import Sheet from "@/components/Sheet";
 import { useJourney } from "../../JourneyProvider";
-import { activePath, back, choose, finishWords, initial, jump, node, recordAnswer, saveWords, skip, toggleFlag, topics, type State, type Node } from "./model";
+import { activePath, back, bridgeText, choose, depthTarget, enterDepth, finishWords, initial, jump, node, recordAnswer, saveWords, skip, toggleFlag, topics, visibleOffer, type State, type Node } from "./model";
 import "./discovery.css";
 
 function Emphasis({ question }: { question: Node }) {
@@ -81,8 +81,11 @@ export default function Discovery() {
   const canGoBack=back(state)!==state;
   const topicFlags=question?(state.flags[question.topic]??[]):[];
   const depth=question&&question.kind!=="status";
+  const offer=visibleOffer(state);
+  const bridge=bridgeText(state);
+  const offerTopic=topics.find(t=>t.id===offer);
   return <section className="discovery" data-discovery-theme={theme} data-discovery-step={current}>
-    <div className="discovery-inner" ref={top}>
+    <div className="discovery-inner" ref={top} data-relation={depth?"depth":bridge?"related":"new"}>
       <header className="discovery-top">
         <div className="discovery-progress" role="status" aria-live="polite">
           <span>{completed} van {topics.length} onderwerpen</span>
@@ -94,7 +97,7 @@ export default function Discovery() {
         <div className="discovery-prompt" data-writing={writing} data-depth={depth} data-topic={question.topic}>
           <div className="discovery-kicker"><span className="discovery-topic"><span aria-hidden="true"/>{question.label}</span><div className="discovery-kicker-end">{depth&&<span>Verdieping</span>}{!writing&&<button type="button" className="discovery-info" aria-label="Betekenis en veiligheid" onClick={()=>{cancelPending();setInfoOpen(true);}}><Info size={18} aria-hidden="true"/></button>}</div></div>
           <h1 ref={heading} tabIndex={-1} key={current}><Emphasis question={question}/></h1>
-          <p>{question.hint}</p>
+          <p>{bridge??question.hint}</p>
         </div>
         {writing ?
           <Writer key={current} prompt={question.kind==="words"?question.title:selected==="maybe"?"Waar hangt dat voor jou van af?":"Wat wil je hierover kwijt?"} saved={drafts[current]??state.notes[current]??""} compact={question.kind==="words"} onDraft={value=>{setDrafts(prev=>({...prev,[current]:value}));}} action={question.kind==="words"?"Bewaar en verder":"Bewaar"} onCancel={()=>{setDrafts(prev=>{const next={...prev};delete next[current];return next;});closeWriter();}} onSave={value=>{setDrafts(prev=>{const next={...prev};delete next[current];return next;});if(question.kind==="words")navigate(s=>finishWords(s,current,value));else {setState(s=>saveWords(s,current,value));closeWriter();}}}/>
@@ -111,8 +114,9 @@ export default function Discovery() {
             <div className="discovery-flags">{[
               {label:"Privé",icon:EyeSlash},{label:"Nieuwsgierig",icon:Star},{label:"Eerst vragen",icon:ShieldCheck},{label:"Eerste keer",icon:NumberCircleOne}
             ].map(({label,icon:Icon})=><button type="button" key={label} aria-pressed={topicFlags.includes(label)} onClick={()=>setState(s=>toggleFlag(s,question.topic,label))}><Icon size={16} aria-hidden="true"/>{label}{topicFlags.includes(label)&&<Check size={13} aria-hidden="true"/>}</button>)}</div>
-            <label className="discovery-mode"><input type="checkbox" checked={!state.guided} onChange={event=>{const guided=!event.target.checked;if(!guided&&depth)navigate(s=>skip({...s,guided:false}));else setState(s=>({...s,guided}));}}/> Snel invullen (geen verdieping)</label>
           </div>}
+          {offerTopic&&!pending&&<button type="button" className="discovery-invitation" onClick={()=>navigate(s=>enterDepth(s,offerTopic.id))}><span><small>Optioneel verder over</small><strong>{offerTopic.label}</strong></span><ArrowRight size={17} aria-hidden="true"/></button>}
+          {question.kind==="status"&&selected&&!pending&&depthTarget(state,question.topic)&&<button type="button" className="discovery-invitation" onClick={()=>navigate(s=>enterDepth(s,question.topic))}><span><small>Verder over dit onderwerp</small><strong>{question.label}</strong></span><ArrowRight size={17} aria-hidden="true"/></button>}
           <div className="discovery-actions discovery-navigation">
             <button type="button" disabled={!canGoBack} onClick={()=>navigate(back)}><ArrowCounterClockwise size={16} aria-hidden="true"/> Vorige vraag</button>
             {selected&&!pending&&question.kind!=="words"&&<button type="button" onClick={()=>navigate(s=>choose(s,current,selected))}>Verder <ArrowRight size={14} aria-hidden="true"/></button>}
@@ -122,15 +126,15 @@ export default function Discovery() {
       </>: <div className="discovery-overview">
         <div className="discovery-kicker">Jouw perspectief · proef</div>
         <h1 ref={heading} tabIndex={-1}>Jouw voorkeuren</h1>
-        <p>Wat jij zelf hebt aangegeven. Een voorkeur is geen toestemming. Eigen woorden blijven verborgen.</p>
-        {topics.map(topic=>{const root=topic.id+":status";const status=STATUS_ORDER.find(value=>value===state.answers[root]);return <div className="discovery-summary" key={topic.id}><button type="button" onClick={()=>navigate(s=>jump(s,root))}><strong>{topic.label}</strong><span className="discovery-summary-status" data-status={status??"open"}>{status&&<span className="discovery-dot" aria-hidden="true"/>}{status?STATUS_LABEL[status]:"Open"} <ArrowRight size={15} aria-hidden="true"/></span></button>{activePath(state,topic.id).slice(1).map(id=>{const n=node(id);const value=n?.options.find(o=>o[0]===state.answers[id])?.[1];return value?<p key={id}>{value}</p>:null;})}{(state.flags[topic.id]??[]).length>0&&<p>{state.flags[topic.id].join(" · ")}</p>}</div>;})}
+        <p>Wat jij zelf hebt aangegeven. Een voorkeur is geen toestemming. Privéantwoorden en eigen woorden blijven verborgen.</p>
+        {topics.map(topic=>{const root=topic.id+":status";const status=STATUS_ORDER.find(value=>value===state.answers[root]);const privateTopic=(state.flags[topic.id]??[]).includes("Privé");return <div className="discovery-summary" key={topic.id}><button type="button" onClick={()=>navigate(s=>jump(s,root))}><strong>{topic.label}</strong><span className="discovery-summary-status" data-status={privateTopic?"open":status??"open"}>{status&&!privateTopic&&<span className="discovery-dot" aria-hidden="true"/>}{privateTopic?"Privéantwoord":status?STATUS_LABEL[status]:"Open"} <ArrowRight size={15} aria-hidden="true"/></span></button>{!privateTopic&&activePath(state,topic.id).slice(1).map(id=>{const n=node(id);const value=n?.options.find(o=>o[0]===state.answers[id])?.[1];return value?<p key={id}>{value}</p>:null;})}{!privateTopic&&(state.flags[topic.id]??[]).length>0&&<p>{state.flags[topic.id].join(" · ")}</p>}{depthTarget(state,topic.id)&&<button type="button" className="discovery-depth-link" onClick={()=>navigate(s=>enterDepth(s,topic.id))}>Verder verkennen <ArrowRight size={14} aria-hidden="true"/></button>}</div>;})}
         <div className="discovery-actions"><button type="button" onClick={()=>{setDrafts({});navigate(()=>initial());}}>Opnieuw beginnen</button><button type="button" disabled={!canGoBack} onClick={()=>navigate(back)}>Vorige vraag</button></div>
       </div>}
       <footer className="discovery-foot">Fictieve proef · geen profielopslag</footer>
       <Sheet open={infoOpen} onClose={()=>setInfoOpen(false)} title="Betekenis en veiligheid" variant="surface" contentSized scrollable previewTheme={theme}>
         <div className="space-y-3 pb-4 text-sm" style={{color:"var(--text2)"}}>
           <p>Een voorkeur is geen toestemming. Bespreek grenzen en afspraken vooraf; toestemming kan altijd worden ingetrokken.</p>
-          <p>{question?.topic==="cuffs"?"Gebruik manchetten alleen na wederzijdse afstemming. Stop bij ongemak of gevoelloosheid en zorg dat ze direct losgemaakt kunnen worden.":question?.topic==="lead"?"Een afgesproken dynamiek geeft niemand automatisch toestemming. Beide personen kunnen een afspraak herzien of stoppen.":"Stem nazorg af op wat ieder op dat moment nodig heeft. Nabijheid is geen verplichting."}</p>
+          <p>{question?.topic==="cuffs"?"Gebruik manchetten alleen na wederzijdse afstemming. Stop bij ongemak of gevoelloosheid en zorg dat ze direct losgemaakt kunnen worden.":question?.topic==="titles"?"Een aanspreektitel is een aparte afspraak die ieder kan weigeren of wijzigen.":question?.topic==="lead"?"Een afgesproken dynamiek geeft niemand automatisch toestemming. Beide personen kunnen een afspraak herzien of stoppen.":"Stem nazorg af op wat ieder op dat moment nodig heeft. Nabijheid is geen verplichting."}</p>
           <dl className="space-y-2">{STATUS_ORDER.map(status=><div key={status}><dt className="font-semibold" style={{color:"var(--text)"}}>{STATUS_LABEL[status]}</dt><dd>{STATUS_HINT[status]}</dd></div>)}</dl>
         </div>
       </Sheet>

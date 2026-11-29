@@ -129,3 +129,10 @@ body:has(.journey-world[data-discovery="true"][data-preview-theme="dark"]) heade
 /* Information stays directly available before every explicit preference. */
 .discovery-kicker{min-height:44px;margin-bottom:.3rem;}.discovery-kicker-end{display:flex;align-items:center;gap:.35rem;}.discovery-info{width:44px;display:grid;place-items:center;flex:none;color:var(--d-text2);}.discovery-prompt{padding-block:.25rem .8rem;min-block-size:9.5rem;}.discovery-prompt[data-writing="true"]{min-block-size:0;}.discovery-prompt::before{inset-inline:0;}.discovery-info:active{color:var(--d-accent-text);}
 @container(max-width:20em){.discovery-prompt{min-block-size:0;}}
+
+/* Continuation is a quiet invitation, not a blocking interstitial. */
+.discovery-prompt[data-topic="titles"]{--d-topic:var(--d-category-power);}
+.discovery-invitation{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;text-align:left;padding:.45rem .7rem;border-radius:.75rem;border:1px solid var(--d-border);background:color-mix(in srgb,var(--d-accent2) 6%,var(--d-surface));}
+.discovery-invitation span{display:grid;gap:.1rem;}.discovery-invitation small{font-size:.7rem;color:var(--d-text2);}.discovery-invitation strong{font-size:.83rem;color:var(--d-accent2-text);font-weight:600;}.discovery-invitation svg{flex:none;color:var(--d-accent2-text);}
+.discovery-summary button.discovery-depth-link{width:auto;color:var(--d-accent2-text);font-size:.8rem;justify-content:flex-start;gap:.4rem;}
+@media(prefers-reduced-motion:no-preference){.discovery-inner[data-relation="depth"] .discovery h1{animation:none;}.discovery-inner[data-relation="depth"] h1{animation:discovery-thread 170ms ease-out both;}.discovery-inner[data-relation="related"] h1{animation:discovery-thread 190ms ease-out both;}@keyframes discovery-thread{from{opacity:.72;transform:translateX(3px);}to{opacity:1;transform:none;}}}
