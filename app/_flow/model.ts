@@ -397,13 +397,19 @@ export function visibleOffer(state: State): string|null {
   const topic=state.offer;
   return topic&&topic!==topicFor(state.current)?.id&&depthTarget(state,topic)?topic:null;
 }
+// Authored transition copy shared with the root reading-space reserve.
+export const BRIDGE_COPY = {
+  titles: "Een aanspreekvorm kan een aparte plaats hebben binnen een afgesproken dynamiek.",
+  care: "Ook na een afgesproken moment kun je samen afstemmen wat ieder nodig heeft.",
+} as const;
+
 export function bridgeText(state: State): string|null {
   const bridge=state.bridge;
   if(!bridge||state.current!==bridge.target+":status"||isPrivate(state,bridge.source))return null;
   const preference=state.answers[bridge.source+":status"];
   if(preference!=="yes"&&preference!=="willing")return null;
-  if(bridge.source==="lead"&&bridge.target==="titles")return "Een aanspreekvorm kan een aparte plaats hebben binnen een afgesproken dynamiek.";
-  if(bridge.source==="lead"&&bridge.target==="care"&&activePath(state,"lead").includes("lead:context-both")&&state.answers["lead:context-both"]==="agreement")return "Ook na een afgesproken moment kun je samen afstemmen wat ieder nodig heeft.";
+  if(bridge.source==="lead"&&bridge.target==="titles")return BRIDGE_COPY.titles;
+  if(bridge.source==="lead"&&bridge.target==="care"&&activePath(state,"lead").includes("lead:context-both")&&state.answers["lead:context-both"]==="agreement")return BRIDGE_COPY.care;
   return null;
 }
 

@@ -20,7 +20,7 @@ export default function FlowRoot() {
             <button type="button" className="focus-ring" aria-label="Proefinstellingen" aria-haspopup="dialog" onClick={()=>setSettingsOpen(true)}><SlidersHorizontal size={20} aria-hidden="true"/></button>
           </nav>
         </header>
-        <Discovery key={revision} theme={theme}/>
+        <Discovery key={revision} theme={theme} paused={settingsOpen}/>
         <Sheet open={settingsOpen} onClose={()=>setSettingsOpen(false)} title="Proefinstellingen" variant="surface" contentSized scrollable previewTheme={theme}>
           <div className="space-y-4 pb-5">
             <div className="flow-root-theme-options" role="group" aria-label="Thema">
