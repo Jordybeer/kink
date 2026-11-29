@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowsClockwise, SlidersHorizontal, CaretDown } from "@phosphor-icons/react";
 import PageShell from "@/components/PageShell";
+import Sheet from "@/components/Sheet";
 import { useTopNavActions, type TopNavAction } from "@/components/nav/TopNavContext";
 import type { QuestionId, Status } from "./fixtures";
 import type { ConversationSession } from "./conversationSession";
@@ -87,18 +88,20 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
   const isStudy = ["/hotter/journey/self", "/hotter/journey/connection", "/hotter/journey/together"].includes(pathname);
   const surface = isIndex ? "studio" : isStudy ? "study" : "experience";
   const labRef = useRef<HTMLDetailsElement>(null);
+  const [discoverySettings,setDiscoverySettings] = useState(false);
   const actions = useMemo<TopNavAction[]>(() => surface === "experience" ? [{
     id: "journey-preview-settings",
     label: "Proefinstellingen",
     icon: <SlidersHorizontal size={20} aria-hidden="true" />,
     onClick: () => {
+      if (isDiscovery) { setDiscoverySettings(true); return; }
       const details = labRef.current;
       if (!details) return;
       details.open = true;
       details.querySelector("summary")?.focus({ preventScroll: true });
       details.scrollIntoView({ block: "start", behavior: "instant" });
     },
-  }] : NO_ACTIONS, [surface]);
+  }] : NO_ACTIONS, [surface,isDiscovery]);
   const title = isIndex ? "Ontdekkingsstudio" : onSelf ? "Ontdek jezelf · Proef" :
     pathname.startsWith("/hotter/journey/connection") ? "Ontdek elkaar · Proef" : "Creëer samen · Proef";
   const backHref = isIndex ? "/hotter" :
@@ -136,11 +139,16 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
   );
   return <Context.Provider value={{ world, theme, material, index, setIndex, answers, updateAnswer, discussed, setDiscussed, note, setNote, remembered, setRemembered, resetVersion, conversation, setConversation, relationship, setRelationship, identityOrigin, together, setTogether }}>
     <PageShell width="5xl" flush={!isIndex} className={isIndex ? "journey-page" : "journey-page journey-page--open"}>
-      <div className="journey-world" data-journey-surface={surface} data-discovery={isDiscovery?"true":undefined} data-preview-theme={theme} data-world={world} data-material={material} data-answer-layout={answerLayout}>
+      <div className="journey-world" data-journey-surface={surface} data-discovery={isDiscovery?"true":undefined} data-preview-theme={theme} data-world={isDiscovery?"control":world} data-material={material} data-answer-layout={answerLayout}>
         {surface !== "experience" && lab}
 
         <div key={resetVersion} className="journey-content">{children}</div>
-        {surface === "experience" && lab}
+        {surface === "experience" && !isDiscovery && lab}
+        {isDiscovery && <Sheet open={discoverySettings} onClose={()=>setDiscoverySettings(false)} title="Proefinstellingen" variant="surface" contentSized scrollable previewTheme={theme}>
+          <div className="space-y-3 pb-5"><Choice<Theme> label="Thema" value={theme} onChange={setTheme} options={[{value:"light",label:"Licht"},{value:"dark",label:"Donker"}]} />
+          <button type="button" className="min-h-11 w-full text-sm" onClick={()=>{setDiscoverySettings(false);reset();}}>Opnieuw beginnen</button>
+          <Link className="flex min-h-11 items-center text-sm" href="/hotter/journey/self/conversation" onClick={()=>setDiscoverySettings(false)}>Vorige Botanical-versie</Link></div>
+        </Sheet>}
         {!isDiscovery && <footer className="journey-footer">
           <p>Fictieve gegevens. Keuzes blijven in dit bezoek; voorbeeldprofielen staan los van je eigen gegevens.</p>
           <div><button type="button" onClick={reset}><ArrowsClockwise size={16} aria-hidden="true" /> Opnieuw proberen</button><Link className="journey-home" href="/hotter/journey">Studio-overzicht</Link><Link href="/hotter">Materialenstudio</Link><Link href="/hot">Bewegingsstudio</Link></div>

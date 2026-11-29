@@ -32,10 +32,23 @@ test("fast mode and enlarged text leave choices reachable",async({page})=>{
   await seedAndGo(page,path,[]);
   await page.addStyleTag({content:"html{font-size:200% !important}"});
   const deck=page.locator(".discovery");
-  await deck.getByRole("button",{name:"Snel invullen",exact:true}).click();
+  await deck.getByRole("button",{name:"Context",exact:true}).click();
+  await deck.getByRole("checkbox",{name:/Snel invullen/}).check();
   await deck.getByRole("button",{name:/Harde grens/}).click();
   await expect(deck).toHaveAttribute("data-discovery-step","cuffs:status");
   await deck.getByRole("button",{name:/Misschien/}).click();
   await expect(deck).toHaveAttribute("data-discovery-step","care:status");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test("a revisited question starts below sticky navigation",async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await seedAndGo(page,path,[]);
+  const deck=page.locator(".discovery");
+  await deck.getByRole("button",{name:/Heel graag/}).click();
+  await expect(deck).toHaveAttribute("data-discovery-step","lead:role");
+  await deck.getByRole("button",{name:"Vorige vraag"}).click();
+  await expect(deck).toHaveAttribute("data-discovery-step","lead:status");
+  const geometry=await page.evaluate(()=>({header:document.querySelector('[data-top-nav-variant="content"]')?.closest("header")?.getBoundingClientRect().bottom??0,title:document.querySelector(".discovery h1")?.getBoundingClientRect().top??0}));
+  expect(geometry.title).toBeGreaterThanOrEqual(geometry.header);
 });
