@@ -1,8 +1,15 @@
 # M1 · zelfstandige ontdekkingsproef
 
-Nieuwe route: `/hotter/journey/self/discovery`. De bestaande Botanical-conversation blijft intact. Alleen experimentele routes, geen productieprofiel, opslag, globale tokens of dependencies.
+## Scope
+Nieuwe route: `/hotter/journey/self/discovery`, vanuit de studio bereikbaar. De bestaande Botanical-conversation blijft intact. Geen productiedata, profielopslag, globale tokens of dependencies veranderd.
 
-- Drie inhoudelijk geschreven draden: machtsdynamiek, manchetten, nazorg. De vijf bestaande statuslabels en hints blijven uit de centrale woordenlijst komen. Verdieping wisselt van antwoordvorm, is overslaanbaar en wordt niet aangeboden na een harde grens. Snel invullen kan via Context en instellingen. Antwoorden en eigen woorden zijn apart; eerdere verdieping is niet zichtbaar bij een gewijzigde harde grens. Geen afgeleide voorkeur of toestemming.
-- Doorlopend Daylight/Dusk-oppervlak, geen illustraties of kaarten. Betekenisvolle fragmenten in vervolgvragen, geen hele titel onderstrepen. Tapfeedback en korte handoff, gereduceerde motion zonder decoratieve overgang. Contextfuncties onder een expliciet te openen disclosure.
-- Beperking: dit is een verticale proef, geen volledige catalogusmigratie. State blijft lokaal aan het gemounte scherm; bij verlaten of herladen gaat die verloren. De proef schrijft niets naar bestaande profielen. De fysieke iPhone, PWA, browserinteracties en visuele contrastmeting vereisen echte browserrepetitie; geen claim van verificatie zonder bewijs.
-- Model-checks: 119 assertions uitgevoerd op dezelfde geschreven beslisfuncties vóór publicatie; Vitest-bestand toegevoegd voor CI. Geen browserresultaat wordt verondersteld.
+## Beslissingen
+- De drie inhoudelijk ontworpen draden (machtsdynamiek, manchetten, nazorg) gebruiken de centrale vijf statuslabels en hints. Ontdekken is het aanvangstempo; Snel invullen slaat verdieping over. Iedere verdieping is direct over te slaan; harde grens gaat direct naar een ander onderwerp. Verdieping verandert nooit de status. De specifieke rolkeuze leidt tot een passende vervolgcontext; bij onzekerheid is een open antwoord voldoende. Eigen woorden worden alleen op verzoek geopend. Geen afgeleide voorkeur, compatibiliteit of toestemming.
+- Eén doorlopend warm papier/donkergroen oppervlak, geen kaarten of illustraties. Betekenisvolle fragmenten worden alleen binnen vervolgvragen onderstreept. Een korte handoff geeft drukfeedback; onderbreking annuleert de voortgang maar behoudt de expliciete keuze. Contextfuncties staan in een disclosure. De vorige route blijft referentie.
+- Teruggaan filtert verouderde diepte uit de geschiedenis. Wijzigingen naar harde grens laten oude diepte niet opnieuw verschijnen. Concepttekst blijft in geheugen tijdens schermbezoek maar wordt verborgen bij achtergronding. Er is geen duurzame opslag en verlaten/herladen wist de proef. Geen echte data invoeren.
+
+## Verificatie
+- 2273 model- en kleurassertions uitgevoerd vóór commit, met dezelfde geëxporteerde beslisfuncties; 221 eindpaden doorlopen, alle statussen, alle antwoordopties en overslaan, snelle modus, terugkeer na grenswijziging en ongeldige events.
+- Berekend minimum contrast gewone tekst (canvas en geselecteerde achtergrond): Daylight 4.94:1, Dusk 5.53:1. Markeringen: 4.68:1 / 4.81:1. Dit is een controle van de lokale kleurwaarden, geen gemeten rendercontrast.
+- Vitest en Playwright-regressies toegevoegd. Deze testbestanden zijn in deze sessie niet uitgevoerd in de volledige repository. De eerdere preview-build op 0fd2436 was READY na correctie van de icon audit. De nieuwe build moet apart READY zijn.
+- Geen onafhankelijke subagent-, Jam-, fysieke iPhone- of browserrepetitie beschikbaar in deze sessie. De visuele en interactieacceptatie blijft daarom open, ondanks de werkende experimentele code. Geen productiepromotie.

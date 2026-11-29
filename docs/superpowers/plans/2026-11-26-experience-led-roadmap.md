@@ -305,3 +305,7 @@ At 320×700 with a doubled root font, the outer gutters consumed 80px and the il
 In the built preview, the first Botanical choice moved from y1601 to y967. The 390px and 1366px rehearsals retained their previous first-choice positions (y379 and y249). In all three candidates and both themes, the category fit on one line and the document stayed within the 320px viewport. At 700px height an enlarged-text reader still scrolls to answer. We kept the full-size question and omitted the decorative plate under space pressure. The ordinary phone compositions retain the plate.
 
 The new regression test reproduced seven lines on the preceding build and exercises the first and last choices at doubled text. The reviewer checked the captured before/after composition in Chromium; the physical iPhone and owner creative evaluation remain open at M1.
+
+### M1 · nieuwe zelfstandige ontdekkingsproef
+
+Botanical is de gekozen richting. Een afzonderlijke verticale studie met drie adaptieve gesprekslijnen staat naast de bestaande versie. [Beslissingen en verificatie](../reviews/2026-11-29-discovery-vertical-study.md). Geen productiemigratie of design-systemextractie. De fysieke en visuele acceptatie is nog niet bewezen.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activePath, back, choose, finishWords, initial, jump, nextTopic, node, recordAnswer, skip, statuses, topics } from "../app/hotter/journey/self/discovery/model";
+import { activePath, back, choose, finishWords, initial, isReachable, jump, nextTopic, node, recordAnswer, skip, statuses, topics } from "../app/hotter/journey/self/discovery/model";
 
 describe("fictional discovery graph",()=>{
   for(const topic of topics) for(const status of statuses) it(topic.id+" "+status,()=>{
@@ -47,4 +47,18 @@ describe("explicit contextual answers",()=>{
     expect(s.answers["lead:status"]).toBe("maybe");
     expect(choose(s,s.current,"maybe").current).toBe("lead:maybe");
   });
+});
+
+it("history cannot re-open depth after changing a root to a hard boundary",()=>{
+  let s=choose(initial(),"lead:status","yes");
+  s=choose(s,s.current,"both");
+  s=choose(s,s.current,"mood");
+  s=finishWords(s,s.current,"Private context");
+  s=jump(s,"overview");
+  s=choose(jump(s,"lead:status"),"lead:status","hard_no");
+  for(let i=0;i<12;i++){
+    s=back(s);
+    expect(isReachable(s,s.current)).toBe(true);
+    expect(s.current==="overview"||s.current==="lead:status"||s.current==="cuffs:status").toBe(true);
+  }
 });

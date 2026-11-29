@@ -31,7 +31,7 @@ export default function Discovery() {
   const [state,setState] = useState<State>(initial);
   const [pending,setPending] = useState<string|null>(null);
   const [writing,setWriting] = useState(false);
-  const drafts = useRef<Record<string,string>>({});
+  const [drafts,setDrafts] = useState<Record<string,string>>({});
   const pressedStep = useRef<string|null>(null);
   const timer = useRef<number|null>(null);
   const active = useRef(false);
@@ -67,7 +67,7 @@ export default function Discovery() {
   return <section className="discovery" data-discovery-theme={theme} data-discovery-step={current}>
     <div className="discovery-inner">
       <header className="discovery-top">
-        <button type="button" onClick={()=>navigate(back)} disabled={!state.history.length}><ArrowLeft size={16} aria-hidden="true"/> Vorige</button>
+        <button type="button" onClick={()=>navigate(back)} disabled={back(state)===state}><ArrowLeft size={16} aria-hidden="true"/> Vorige</button>
         <span className="discovery-progress" aria-label={completed+" van 3 onderwerpen beantwoord"}>{completed} / 3</span>
         <button type="button" onClick={()=>navigate(s=>jump(s,"overview"))}>Overzicht</button>
       </header>
@@ -79,14 +79,15 @@ export default function Discovery() {
           <p>{question.hint}</p>
         </div>
         {writing ?
-          <Writer key={current} prompt={question.kind==="words"?question.title:selected==="maybe"?"Waar hangt dat voor jou van af?":"Wat wil je hierover kwijt?"} saved={drafts.current[current]??state.notes[current]??""} compact={question.kind==="words"} onDraft={value=>{drafts.current[current]=value;}} action={question.kind==="words"?"Bewaar en verder":"Bewaar"} onCancel={()=>{delete drafts.current[current];closeWriter();}} onSave={value=>{delete drafts.current[current];if(question.kind==="words")navigate(s=>finishWords(s,current,value));else {setState(s=>saveWords(s,current,value));closeWriter();}}}/>
+          <Writer key={current} prompt={question.kind==="words"?question.title:selected==="maybe"?"Waar hangt dat voor jou van af?":"Wat wil je hierover kwijt?"} saved={drafts[current]??state.notes[current]??""} compact={question.kind==="words"} onDraft={value=>{setDrafts(prev=>({...prev,[current]:value}));}} action={question.kind==="words"?"Bewaar en verder":"Bewaar"} onCancel={()=>{setDrafts(prev=>{const next={...prev};delete next[current];return next;});closeWriter();}} onSave={value=>{setDrafts(prev=>{const next={...prev};delete next[current];return next;});if(question.kind==="words")navigate(s=>finishWords(s,current,value));else {setState(s=>saveWords(s,current,value));closeWriter();}}}/>
         : <>
           {question.kind!=="words"&&<div className="discovery-answers" role="group" aria-label={question.kind==="status"?"Voorkeur kiezen":"Antwoord kiezen"}>
             {question.kind==="status"?STATUS_ORDER.map(value=><button type="button" key={current+":"+value} className="discovery-answer" data-status={value} aria-pressed={(pending??selected)===value} aria-disabled={pending!==null} onPointerDown={()=>{pressedStep.current=current;}} onPointerCancel={()=>{pressedStep.current=null;}} onKeyDown={event=>{if(event.repeat&&(event.key==="Enter"||event.key===" "))event.preventDefault();}} onClick={event=>answer(value,event)}><span className="discovery-mark" aria-hidden="true">{(pending??selected)===value?<Check size={15} weight="bold" aria-hidden="true"/>:null}</span><span className="discovery-answertext"><strong>{STATUS_LABEL[value]}</strong><small>{STATUS_HINT[value]}</small></span></button>):question.options.map(([value,label])=><button type="button" key={current+":"+value} className="discovery-answer" aria-pressed={(pending??selected)===value} aria-disabled={pending!==null} onPointerDown={()=>{pressedStep.current=current;}} onPointerCancel={()=>{pressedStep.current=null;}} onKeyDown={event=>{if(event.repeat&&(event.key==="Enter"||event.key===" "))event.preventDefault();}} onClick={event=>answer(value,event)}><span className="discovery-mark" aria-hidden="true">{(pending??selected)===value?<Check size={15} weight="bold" aria-hidden="true"/>:null}</span><span className="discovery-answertext"><strong>{label}</strong></span></button>)}
           </div>}
           <div className="discovery-actions">
-            <button type="button" ref={origin} onClick={()=>{cancelPending();setWriting(true);}}>{state.notes[current]||drafts.current[current]?"Mijn woorden bekijken":"In mijn woorden"}</button>
-            <button type="button" onClick={()=>navigate(skip)}>{depth?"Ander onderwerp":"Later"}</button>
+            <button type="button" ref={origin} onClick={()=>{cancelPending();setWriting(true);}}>{state.notes[current]||drafts[current]?"Mijn woorden bekijken":"In mijn woorden"}</button>
+            {selected&&!pending&&question.kind!=="words"&&<button type="button" onClick={()=>navigate(s=>choose(s,current,selected))}>Verder</button>}
+            <button type="button" onClick={()=>navigate(skip)}>{depth||selected?"Ander onderwerp":"Later"}</button>
           </div>
         </>}
         {!writing&&question.kind!=="words"&&<details className="discovery-context" key={current}><summary>Context en instellingen</summary>
@@ -99,7 +100,7 @@ export default function Discovery() {
         <h1 ref={heading} tabIndex={-1}>Wat je hebt aangegeven.</h1>
         <p>Dit is jouw huidige perspectief. Een antwoord is geen toestemming. Privéwoorden worden hier niet onthuld.</p>
         {topics.map(topic=>{const root=topic.id+":status";const status=STATUS_ORDER.find(value=>value===state.answers[root]);return <div className="discovery-summary" key={topic.id}><button type="button" onClick={()=>navigate(s=>jump(s,root))}><strong>{topic.label}</strong><span>{status?STATUS_LABEL[status]:"Open"} <ArrowRight size={16} aria-hidden="true"/></span></button>{activePath(state,topic.id).slice(1).map(id=>{const n=node(id);const value=n?.options.find(o=>o[0]===state.answers[id])?.[1];return value?<p key={id}>{value}</p>:null;})}{(state.flags[topic.id]??[]).length>0&&<p>{state.flags[topic.id].join(" · ")}</p>}</div>;})}
-        <div className="discovery-actions"><button type="button" onClick={()=>{drafts.current={};navigate(()=>initial());}}>Opnieuw beginnen</button><Link href="/hotter/journey/self/conversation">Vergelijk met Botanical</Link></div>
+        <div className="discovery-actions"><button type="button" onClick={()=>{setDrafts({});navigate(()=>initial());}}>Opnieuw beginnen</button><Link href="/hotter/journey/self/conversation">Vergelijk met Botanical</Link></div>
       </div>}
       <footer className="discovery-foot"><span>Fictieve proef · geen profielopslag</span><Link href="/hotter/journey/self/conversation">Vorige ontwerpversie</Link></footer>
     </div>
