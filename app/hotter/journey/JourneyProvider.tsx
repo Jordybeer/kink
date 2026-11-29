@@ -121,7 +121,7 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
             <span className="journey-sample">Fictieve gegevens</span>
           </div>
           <details className="journey-labdetails" ref={labRef}>
-            <summary><SlidersHorizontal size={17} aria-hidden="true" /> <span>Proefinstellingen <small>{world === "control" ? "Huidig" : world === "botanical" ? "Botanisch" : "Velvet"} · {theme === "light" ? "Licht" : "Donker"}</small></span> <CaretDown size={15} aria-hidden="true" /></summary>
+            <summary><SlidersHorizontal size={17} aria-hidden="true" /> <span>Proefinstellingen <small>{isDiscovery ? "Botanisch" : world === "control" ? "Huidig" : world === "botanical" ? "Botanisch" : "Velvet"} · {theme === "light" ? "Licht" : "Donker"}</small></span> <CaretDown size={15} aria-hidden="true" /></summary>
             <div className="journey-labsettings">
               {!isDiscovery && <Choice<World> label="Kleurwereld" value={world} onChange={setWorld} options={[{value:"control",label:"Huidig"},{value:"botanical",label:"Botanisch"},{value:"velvet",label:"Velvet"}]} />}
               <Choice<Theme> label="Thema" value={theme} onChange={setTheme} options={[{value:"light",label:"Licht"},{value:"dark",label:"Donker"}]} />
@@ -129,22 +129,22 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
               {onSelf && !isDiscovery && <Choice<Material> label="Materiaal" value={material} onChange={setMaterial} options={[{value:"recessed",label:"Ingedrukt"},{value:"raised",label:"Verheven"},{value:"dynamic",label:"Dynamisch"}]} />}
             </div>
           </details>
-          <nav className="journey-nav" aria-label="Ervaringen">
+          {!isDiscovery && <nav className="journey-nav" aria-label="Ervaringen">
             {ROUTES.map(route => <Link key={route.path} href={route.path} aria-current={pathname === route.path || (route.label === "Jezelf" && onSelf) || (route.label === "Elkaar" && pathname.startsWith("/hotter/journey/connection")) || (route.label === "Samen" && pathname.startsWith("/hotter/journey/together")) ? "page" : undefined}>{route.label}</Link>)}
-          </nav>
+          </nav>}
         </header>
   );
   return <Context.Provider value={{ world, theme, material, index, setIndex, answers, updateAnswer, discussed, setDiscussed, note, setNote, remembered, setRemembered, resetVersion, conversation, setConversation, relationship, setRelationship, identityOrigin, together, setTogether }}>
     <PageShell width="5xl" flush={!isIndex} className={isIndex ? "journey-page" : "journey-page journey-page--open"}>
-      <div className="journey-world" data-journey-surface={surface} data-preview-theme={theme} data-world={world} data-material={material} data-answer-layout={answerLayout}>
+      <div className="journey-world" data-journey-surface={surface} data-discovery={isDiscovery?"true":undefined} data-preview-theme={theme} data-world={world} data-material={material} data-answer-layout={answerLayout}>
         {surface !== "experience" && lab}
 
         <div key={resetVersion} className="journey-content">{children}</div>
         {surface === "experience" && lab}
-        <footer className="journey-footer">
+        {!isDiscovery && <footer className="journey-footer">
           <p>Fictieve gegevens. Keuzes blijven in dit bezoek; voorbeeldprofielen staan los van je eigen gegevens.</p>
           <div><button type="button" onClick={reset}><ArrowsClockwise size={16} aria-hidden="true" /> Opnieuw proberen</button><Link className="journey-home" href="/hotter/journey">Studio-overzicht</Link><Link href="/hotter">Materialenstudio</Link><Link href="/hot">Bewegingsstudio</Link></div>
-        </footer>
+        </footer>}
       </div>
     </PageShell>
   </Context.Provider>;

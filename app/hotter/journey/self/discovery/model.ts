@@ -203,11 +203,17 @@ export function initial(): State{return {current:"lead:status",history:[],answer
 export function nextTopic(id: string): string{const i=topics.findIndex(t=>t.id===id.split(":")[0]);return topics[i+1]?topics[i+1].id+":status":"overview";}
 
 export function node(id: string): Node | null{const t=topicFor(id);if(!t)return null;const phase=id.split(":")[1];
+ const choice = phase.startsWith("context-") ? phase.slice(8) : "";
+ if (choice) {
+   const contextTitle = t.id==="lead" && choice==="both" ? "Wat bepaalt voor jou welke rol past?" : t.id==="lead" && choice==="lead" ? "In welke setting neem je graag de leiding?" : t.id==="lead" && choice==="follow" ? "In welke setting volg je graag?" : t.id==="cuffs" && choice==="wear" ? "Wat wil je vooraf bespreken als je zelf manchetten draagt?" : t.id==="cuffs" && choice==="give" ? "Wat wil je vooraf bespreken als de ander ze draagt?" : t.id==="care" && choice==="quiet" ? "Wanneer wil je afspreken dat je rust nodig hebt?" : t.context;
+   const options = t.id==="lead" && choice==="both" ? [["mood","Hoe ik me op dat moment voel"],["partner","Wat we samen willen"],["agreement","Wat we vooraf afspreken"],["unknown","Dat weet ik nog niet"]] : t.id==="cuffs" && (choice==="wear"||choice==="give") ? [["comfort","Comfort en persoonlijke grenzen"],["communication","Hoe we met elkaar communiceren"],["all","Meerdere zaken"],["unknown","Dat weet ik nog niet"]] : t.contexts;
+   return {id,topic:t.id,label:t.label,title:contextTitle,hint:"Je kunt deze vraag overslaan.",kind:"choice",options,emphasis:["welke rol","de leiding","volg","zelf manchetten","de ander","rust","setting","context","afstemmen"].find(part=>contextTitle.includes(part))??""};
+ }
  switch(phase){
  case "status":return {id,topic:t.id,label:t.label,title:t.title,hint:t.hint,kind:"status",options:[],emphasis:""};
  case "role":return {id,topic:t.id,label:t.label,title:t.role,hint:"Je kunt deze vraag overslaan.",kind:"choice",options:t.roles,emphasis:t.id==="care"?"vorm van nazorg":"rol"};
  case "context":return {id,topic:t.id,label:t.label,title:t.context,hint:"Je antwoord blijft los van je voorkeur.",kind:"choice",options:t.contexts,emphasis:t.id==="lead"?"setting":t.id==="cuffs"?"context":"Wanneer"};
- case "maybe":return {id,topic:t.id,label:t.label,title:t.maybe,hint:"Je hoeft je twijfel niet te verklaren.",kind:"choice",options:t.conditions,emphasis:"hangt"};
+ case "maybe":return {id,topic:t.id,label:t.label,title:t.maybe,hint:"Je hoeft je twijfel niet te verklaren.",kind:"choice",options:t.conditions,emphasis:t.id==="lead"?"machtsdynamiek":t.id==="cuffs"?"manchetten":"behoefte aan nazorg"};
  case "offer":return {id,topic:t.id,label:t.label,title:"Wat is voor jou belangrijk als je dit voor de ander doet?",hint:"Voor hen blijft je oorspronkelijke antwoord.",kind:"choice",options:[["agreement","Duidelijke afspraken"],["comfort","Mijn eigen comfort"],["depends","Dat hangt af van de situatie"],["unknown","Dat weet ik nog niet"]],emphasis:"voor de ander"};
  case "words":return {id,topic:t.id,label:t.label,title:t.words,hint:"Alleen wat jij zelf wilt opschrijven.",kind:"words",options:[],emphasis:""};
  default:return null;
@@ -216,14 +222,24 @@ export function node(id: string): Node | null{const t=topicFor(id);if(!t)return 
 export function nextAfter(id: string, value: string, guided: boolean): string{const t=topicFor(id);if(!t)return "overview";const phase=id.split(":")[1];
  if(phase==="status"){if(!guided||value==="hard_no")return nextTopic(id);return t.id+":"+(value==="maybe"?"maybe":value==="no"?"offer":"role");}
  if(value==="unknown")return nextTopic(id);
- if(phase==="role")return t.id+":context";
- if(phase==="context"||phase==="maybe"||phase==="offer")return t.id+":words";
+ if(phase==="role")return t.id+":context-"+value;
+ if(phase.startsWith("context-")||phase==="maybe"||phase==="offer")return t.id+":words";
  return nextTopic(id);
 }
 
 export function advance(state: State, id: string): State{return {...state,current:id,history:[...state.history,state.current]};}
 
-export function choose(state: State, id: string, value: string): State{if(state.current!==id)return state;const n=node(id);if(!n||n.kind==="words"||!(n.kind==="status"?statuses.includes(value):n.options.some(o=>o[0]===value)))return state;return advance({...state,answers:{...state.answers,[id]:value}},nextAfter(id,value,state.guided));}
+export function recordAnswer(state: State, id: string, value: string): State {
+  if(state.current!==id)return state;
+  const n=node(id);
+  if(!n||n.kind==="words"||!(n.kind==="status"?statuses.includes(value):n.options.some(o=>o[0]===value)))return state;
+  return {...state,answers:{...state.answers,[id]:value}};
+}
+export function choose(state: State, id: string, value: string): State {
+  const recorded=recordAnswer(state,id,value);
+  if(recorded===state)return state;
+  return advance(recorded,nextAfter(id,value,state.guided));
+}
 
 export function skip(state: State): State{if(state.current==="overview")return state;return advance(state,nextTopic(state.current));}
 

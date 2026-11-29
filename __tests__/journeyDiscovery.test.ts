@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activePath, back, choose, finishWords, initial, jump, nextTopic, node, skip, statuses, topics } from "../app/hotter/journey/self/discovery/model";
+import { activePath, back, choose, finishWords, initial, jump, nextTopic, node, recordAnswer, skip, statuses, topics } from "../app/hotter/journey/self/discovery/model";
 
 describe("fictional discovery graph",()=>{
   for(const topic of topics) for(const status of statuses) it(topic.id+" "+status,()=>{
@@ -25,5 +25,26 @@ describe("fictional discovery graph",()=>{
     expect(choose(s,"care:status","yes")).toBe(s);
     expect(choose(s,s.current,"bad")).toBe(s);
     expect(skip(s).answers).toEqual({});
+  });
+});
+
+describe("explicit contextual answers",()=>{
+  it("chooses distinct role-specific followups and conceals obsolete paths",()=>{
+    let s=choose(initial(),"lead:status","yes");
+    s=choose(s,s.current,"both");
+    expect(s.current).toBe("lead:context-both");
+    expect(node(s.current)?.title).toBe("Wat bepaalt voor jou welke rol past?");
+    s=choose(s,s.current,"mood");
+    s=back(back(s));
+    expect(s.current).toBe("lead:role");
+    s=choose(s,s.current,"lead");
+    expect(s.current).toBe("lead:context-lead");
+    expect(activePath(s,"lead")).not.toContain("lead:context-both");
+  });
+  it("retains a selection before movement",()=>{
+    const s=recordAnswer(initial(),"lead:status","maybe");
+    expect(s.current).toBe("lead:status");
+    expect(s.answers["lead:status"]).toBe("maybe");
+    expect(choose(s,s.current,"maybe").current).toBe("lead:maybe");
   });
 });
