@@ -40,6 +40,10 @@ When Impeccable is not available as a native skill, apply the same vocabulary ma
 
 Never let Impeccable, another design skill, a trend, or agent taste override the KinkSync brief.
 
+## Active programme priority
+
+On `flow`, follow the owner-approved [Flow priority and phase gates](docs/superpowers/plans/2026-11-29-flow-priority.md). It supersedes the scheduling of the older serial UI programme for this branch, not its quality gates or product doctrine. Do not initiate parallel discretionary feature or visual work. Work from F0 through F6 in order, and do not treat a preview build as device or regression-test evidence. Urgent production integrity and safety issues remain blocking obligations. Integration into dev/main requires explicit approval.
+
 ## UI branch discipline
 
 For the active UI/UX improvement programme, use serial branches from the latest merged `dev`. Do not start the next visual branch until the previous branch has passed its quality gate and merged.

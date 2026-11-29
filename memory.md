@@ -167,3 +167,7 @@ Key locked points:
 - Profile Edit targets two clear stages: identity, then questionnaire;
 - empty Home will later expose existing backup restore as a **tertiary utility below `Scan partnerprofiel`**, not as a third equal action card; preferred wording is `Heb je al een back-up?` + `Importeer back-up`;
 - when Deep Dive is removed, Discover must intentionally inherit any required exhaustive reachability so no explicit topic becomes unreachable.
+
+## Active priority override — Flow (owner decision, 2026-11-29)
+
+Flow is the primary discretionary KinkSync development programme. Work on branch `flow` with its branch-specific preview `https://flow.jordy.beer`. Read [Flow priority and phase gates](docs/superpowers/plans/2026-11-29-flow-priority.md) before selecting the next task. Start with F0, then F1; advance serially only on evidence. Defer unrelated redesign, feature and parallel experiment work. This supersedes the older serial programme's scheduling while Flow is active; its quality gates and product doctrine remain binding. Urgent safety, security, privacy, data-integrity and production reliability issues remain blocking obligations. Do not merge to dev/main or promote a preview without explicit authorization. This scheduling decision remains active until the owner changes it.
