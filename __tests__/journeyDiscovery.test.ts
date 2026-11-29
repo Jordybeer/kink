@@ -1,5 +1,5 @@
 import { describe,expect,it } from "vitest";
-import { activePath,back,bridgeText,choose,depthTarget,enterDepth,finishWords,initial,isReachable,jump,node,recordAnswer,skip,statuses,toggleFlag,topics,visibleOffer } from "../app/hotter/journey/self/discovery/model";
+import { activePath,back,bridgeText,choose,depthTarget,enterDepth,finishWords,initial,isReachable,jump,node,recordAnswer,skip,statuses,toggleFlag,topics,visibleOffer } from "../app/_flow/model";
 
 describe("discovery, one action per root",()=>{
   for(const status of statuses)it("covers roots without forced depth: "+status,()=>{

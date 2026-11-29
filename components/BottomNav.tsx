@@ -19,7 +19,7 @@ export default function BottomNav() {
   const hydrated = useHasHydrated();
   const route = routeChromeSemantics(path);
 
-  if (route.hideBottomNav) return null;
+  if (route.hideBottomNav || (path === "/" && process.env.NEXT_PUBLIC_FLOW_PREVIEW === "1")) return null;
 
   const firstProfileId = hydrated ? profiles[0]?.id : undefined;
   const firstProfileHref = firstProfileId ? profileHref(firstProfileId) : "/";

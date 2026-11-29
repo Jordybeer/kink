@@ -37,6 +37,7 @@ import { EncryptedExportSheet, EncryptedImportSheet } from "@/components/sheets/
 import { backupFileSizeAllowed } from "@/lib/importLimits";
 import { experienceLevelLabel } from "@/lib/roles";
 import Sheet from "@/components/Sheet";
+import FlowRoot from "./_flow/FlowRoot";
 
 const QRScanner = dynamic(() => import("@/components/QRScanner"), { ssr: false });
 
@@ -921,6 +922,7 @@ function HomeHelpLinks() {
 }
 
 export default function Home() {
+  if (process.env.NEXT_PUBLIC_FLOW_PREVIEW === "1") return <FlowRoot />;
   return (
     <Suspense fallback={null}>
       <HomeContent />

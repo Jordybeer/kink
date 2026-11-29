@@ -40,6 +40,7 @@ const fraunces = Fraunces({
 
 export const metadata: Metadata = {
   title: "KinkSync: BDSM contract builder",
+  ...(process.env.NEXT_PUBLIC_FLOW_PREVIEW === "1" ? { robots: { index: false, follow: false } } : {}),
   description: "Verken grenzen samen. Kink negotiation en contracten voor volwassenen. kinksync.be",
   appleWebApp: { capable: true, title: "KinkSync", statusBarStyle: "default" },
   icons: {

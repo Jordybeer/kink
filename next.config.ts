@@ -105,6 +105,9 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   // Temporary experiment: only this exact Vercel preview may skip first-run onboarding.
   env: {
+    // Flow is isolated to its own preview; opt in locally with FLOW_PREVIEW=1.
+    NEXT_PUBLIC_FLOW_PREVIEW: (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "flow") ||
+      (!process.env.VERCEL_ENV && process.env.FLOW_PREVIEW === "1") ? "1" : "0",
     NEXT_PUBLIC_MOTION_PREVIEW: process.env.VERCEL_ENV === "preview" &&
       process.env.VERCEL_GIT_COMMIT_REF === "experiment/premium-motion" ? "1" : "0",
   },

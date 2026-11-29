@@ -1,0 +1,25 @@
+/* Flow owns the root viewport; no studio wrapper or navigation required. */
+main.flow-root {
+  width:100%; min-width:0; max-width:none; flex:1; display:flex; flex-direction:column; padding:0;
+}
+.flow-root > .journey-world {
+  width:100%; min-width:0; flex:1; display:flex; flex-direction:column;
+  min-height:100svh; padding-bottom:env(safe-area-inset-bottom,0px);
+  --j-font:var(--font-display,Georgia,serif); overflow-wrap:anywhere; line-height:1.45;
+}
+.flow-root-header {
+  position:sticky; top:0; z-index:40; padding-top:env(safe-area-inset-top,0px);
+  background:var(--d-bg); color:var(--d-text);
+}
+.flow-root-header nav {
+  display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center;
+  gap:.25rem; width:min(100%,36rem); margin-inline:auto; min-height:56px;
+  padding-inline:max(min(var(--page-gutter),20px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+}
+.flow-root-header nav span {text-align:center; font-family:var(--font-display,Georgia,serif); font-size:1rem; font-weight:500; overflow-wrap:anywhere;}
+.flow-root-header button {min-width:44px; min-height:44px; display:grid; place-items:center; color:var(--d-text2);}
+.flow-root-header button:focus-visible {outline:2px solid var(--d-accent2-text); outline-offset:2px;}
+.flow-root .discovery {flex:1;}
+.flow-root-theme-options {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem;}
+.flow-root-theme-options button {min-height:44px; border:1px solid var(--control-border); border-radius:.75rem; background:var(--surface2); color:var(--text); padding:.4rem;}
+.flow-root-theme-options button[aria-pressed="true"] {border-color:var(--accent-text); color:var(--accent-text);}

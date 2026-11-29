@@ -49,7 +49,7 @@ export default function TopNav() {
   const [savedVisible, setSavedVisible] = useState(false);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const homeMastheadRef = useRef<HTMLElement>(null);
-  const homeMastheadVisible = path === "/" && (!hydrated || !onboardingVisible);
+  const homeMastheadVisible = path === "/" && process.env.NEXT_PUBLIC_FLOW_PREVIEW !== "1" && (!hydrated || !onboardingVisible);
   const previousProfilesRef = useRef(profiles);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveFeedbackArmedRef = useRef(false);
@@ -105,6 +105,7 @@ export default function TopNav() {
     };
   }, [homeMastheadVisible]);
 
+  if (path === "/" && process.env.NEXT_PUBLIC_FLOW_PREVIEW === "1") return null;
   if (path === "/scene") return null;
   if (hydrated && path === "/" && onboardingVisible) return null;
 
