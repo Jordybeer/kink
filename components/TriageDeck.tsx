@@ -1,17 +1,20 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CaretRight, Check, Circle, Eye, EyeSlash, Info, ShieldCheck, Star } from "@phosphor-icons/react";
+import { ArrowRight, CaretDown, Check, Circle, Info, ShieldCheck } from "@phosphor-icons/react";
 import type { Kink, KinkCategory, KinkCategoryId, KinkEntry, KinkStatus } from "@/types";
 import { KINKS, kinkCategoryLabel } from "@/lib/kinks";
 import { kinkCategoryExplainer } from "@/lib/kinkCategories";
 import { getQuestionnairePresentation } from "@/lib/questionnairePresentation";
-import { isConversationContinuation, selectConversationQuestion, type ConversationPhase, type QuestionnaireQueueItem } from "@/lib/questionnaireEngine";
+import { isConversationContinuation, positiveQuestionnaireStatus, selectConversationQuestion, type ConversationPhase, type QuestionnaireQueueItem } from "@/lib/questionnaireEngine";
+import QuestionMarkers from "./QuestionMarkers";
 import StatusOptionRows from "./StatusOptionRows";
-import Sheet, { SheetContent } from "./Sheet";
+import Sheet from "./Sheet";
+import EditorialHeading from "./ui/EditorialHeading";
+import { ExplanationContent, ExplanationProse, ExplanationSection } from "./ExplanationContent";
 
 const AGREEMENTS = [
-  { value: "vraag eerst", label: "Eerst vragen", emphasized: true, tour: "agreement-ask-first" },
-  { value: "eerste keer", label: "Eerste keer", emphasized: false, tour: "agreement-first-time" },
+  { value: "vraag eerst", label: "Eerst vragen" },
+  { value: "eerste keer", label: "Eerste keer" },
 ] as const;
 
 const CATEGORY_ACCENT: Record<Kink["category"], string> = {
@@ -38,7 +41,7 @@ interface Props {
 
 export default function TriageDeck({ kinks, queueItems, entries, focusCategory, progressLabel, onStatusChange, onCuriousChange, onPrivateChange, onTagsChange }: Props) {
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
-  const [holding, setHolding] = useState<string | null>(null);
+  const [holding, setHolding] = useState<{ id: string; wasContinuation: boolean } | null>(null);
   const [lastAnsweredId, setLastAnsweredId] = useState<string | null>(null);
   const [conversationPhase, setConversationPhase] = useState<ConversationPhase>("normal");
   const [safetyKinkId, setSafetyKinkId] = useState<string | null>(null);
@@ -68,7 +71,7 @@ export default function TriageDeck({ kinks, queueItems, entries, focusCategory, 
     queue = deferredFocus.length ? deferredFocus : unanswered;
   }
   const currentItem = selectConversationQuestion(queue, KINKS, { phase: conversationPhase, lastKinkId: lastAnsweredId });
-  const held = holding ? kinks.find((kink) => kink.id === holding) : null;
+  const held = holding ? kinks.find((kink) => kink.id === holding.id) : null;
   const current = held ?? currentItem?.kink ?? null;
 
   function clearHoldTimer() {
@@ -78,7 +81,9 @@ export default function TriageDeck({ kinks, queueItems, entries, focusCategory, 
   }
 
   function handleSelect(kink: Kink, status: KinkStatus) {
-    const answeredWasContinuation = isConversationContinuation(currentItem, lastAnsweredId);
+    const answeredWasContinuation = holding?.id === kink.id
+      ? holding.wasContinuation
+      : isConversationContinuation(currentItem, lastAnsweredId);
     clearHoldTimer();
     if (status == null) {
       setHolding(null);
@@ -86,10 +91,11 @@ export default function TriageDeck({ kinks, queueItems, entries, focusCategory, 
       setConversationPhase("normal");
       return;
     }
-    setHolding(kink.id);
+    setHolding({ id: kink.id, wasContinuation: answeredWasContinuation });
     onStatusChange(kink.id, status);
     setLastAnsweredId(kink.id);
-    setConversationPhase(answeredWasContinuation ? "topicBreakRequired" : status === "yes" || status === "willing" ? "preferContinuation" : "preferComplement");
+    if (answeredWasContinuation || status === "hard_no") setConversationPhase("topicBreakRequired");
+    else setConversationPhase(positiveQuestionnaireStatus(status) ? "preferContinuation" : "preferComplement");
     holdTimer.current = setTimeout(() => { holdTimer.current = null; setHolding(null); }, CARD_FEEDBACK_MS);
   }
 
@@ -118,6 +124,7 @@ export default function TriageDeck({ kinks, queueItems, entries, focusCategory, 
   const remainingInCat = current ? queue.filter((item) => item.kink.category === current.category).length : 0;
   const totalDone = kinks.filter((kink) => entries[kink.id]?.status != null).length;
   const currentEntry = current ? entries[current.id] : undefined;
+  const selectedAgreements = AGREEMENTS.filter(({ value }) => currentEntry?.tags?.includes(value));
   const safetyOpen = Boolean(current?.safetyNote && safetyKinkId === current.id);
   const detailOpen = Boolean(current && detailKinkId === current.id);
   const categoryAccent = current ? CATEGORY_ACCENT[current.category] : "var(--category-custom)";
@@ -136,7 +143,7 @@ export default function TriageDeck({ kinks, queueItems, entries, focusCategory, 
       <div className="h-full min-h-0">
         {current ? (
           <div data-tour="kink-card" className="questionnaire-stage relative isolate h-full min-h-0 overflow-y-auto overscroll-contain">
-            <div data-testid="question-content" className="question-content relative z-[1] grid min-h-full min-w-0 gap-1">
+            <div data-testid="question-content" className="question-content relative z-[1] grid min-w-0 gap-1">
               <div className="flex min-h-0 min-w-0 items-center gap-2">
                 <button type="button" data-testid="question-category-meta" onClick={() => openCategoryExplainer(current.category)} className="ks-motion-choice focus-ring flex h-11 min-w-0 flex-1 touch-manipulation items-center gap-2.5 rounded-lg text-left" aria-label={`Uitleg over ${kinkCategoryLabel(current.category)}`}>
                   <span
@@ -153,32 +160,67 @@ export default function TriageDeck({ kinks, queueItems, entries, focusCategory, 
                   {current.category !== "custom" && <Info size={13} className="flex-none" aria-hidden="true" style={{ color: "var(--text2)" }} />}
                 </button>
 
-                <div className="flex flex-none items-center gap-2" data-testid="question-utilities">
-                  <button type="button" data-testid="question-curious" data-tour="curious" onClick={() => onCuriousChange(current.id, !currentEntry?.curious)} aria-pressed={!!currentEntry?.curious} aria-label={currentEntry?.curious ? "Verwijder nieuwsgierig markering" : "Markeer als nieuwsgierig"} title={currentEntry?.curious ? "Niet meer nieuwsgierig" : "Nieuwsgierig"} className="focus-ring ks-motion-choice inline-flex h-11 w-11 flex-none touch-manipulation items-center justify-center rounded-full">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border ks-motion-state" style={currentEntry?.curious ? { background: "color-mix(in srgb, var(--curious) 12%, var(--surface2))", borderColor: "color-mix(in srgb, var(--curious) 34%, var(--border))", color: "var(--curious)", boxShadow: "0 0 14px color-mix(in srgb, var(--curious) 8%, transparent)" } : { background: "color-mix(in srgb, var(--surface2) 48%, transparent)", borderColor: "color-mix(in srgb, var(--border) 76%, transparent)", color: "var(--text2)", boxShadow: "none" }}><Star size={17} weight={currentEntry?.curious ? "fill" : "regular"} aria-hidden="true" /></span>
-                  </button>
-                  <button type="button" data-testid="question-private" data-tour="private" onClick={() => onPrivateChange(current.id, !currentEntry?.privateResponse)} aria-pressed={!!currentEntry?.privateResponse} aria-label={currentEntry?.privateResponse ? "Antwoord niet langer privé maken" : "Antwoord privé maken"} title={currentEntry?.privateResponse ? "Privé antwoord" : "Antwoord privé maken"} className="focus-ring ks-motion-choice inline-flex h-11 w-11 flex-none touch-manipulation items-center justify-center rounded-full">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border ks-motion-state" style={currentEntry?.privateResponse ? { color: "var(--accent)", borderColor: "color-mix(in srgb, var(--accent) 32%, var(--border))", background: "color-mix(in srgb, var(--accent) 10%, var(--surface2))", boxShadow: "0 0 14px color-mix(in srgb, var(--accent) 7%, transparent)" } : { color: "var(--text2)", borderColor: "color-mix(in srgb, var(--border) 76%, transparent)", background: "color-mix(in srgb, var(--surface2) 48%, transparent)", boxShadow: "none" }}>{currentEntry?.privateResponse ? <EyeSlash size={17} weight="bold" aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}</span>
-                  </button>
+                <span data-testid="question-progress" className="min-w-0 text-right text-xs tabular-nums text-[var(--text2)]">
+                  {progressLabel ?? `${totalDone} van ${kinks.length} beoordeeld`}
+                </span>
+              </div>
+
+              <header className="question-prompt">
+                <div data-testid="question-title-slot">
+                  <h2 key={current.id} data-testid="question-title" className="question-heading">{presentation.title}</h2>
                 </div>
-              </div>
-
-              <div data-testid="question-title-slot" className="flex min-h-0 -translate-y-1 items-center overflow-visible"><h2 data-testid="question-title" className="break-words overflow-visible pb-1 text-[clamp(1.22rem,5.4vw,1.4rem)] leading-[1.2] tracking-[-0.018em]" style={{ fontFamily: "var(--font-display, Georgia, serif)", fontWeight: 500, color: "var(--text)" }}>{presentation.title}</h2></div>
-              <p data-testid="question-essence" className="min-h-[3.75rem] self-start break-words text-xs leading-4" style={{ color: "var(--text2)" }}>{presentation.essence}</p>
-
-              <div data-testid="question-detail-slot" className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                {presentation.hasDetails && <button type="button" data-testid="question-info-disclosure" onClick={() => setDetailKinkId(current.id)} aria-haspopup="dialog" aria-expanded={detailOpen} className="ks-motion-choice focus-ring inline-flex h-12 min-w-0 touch-manipulation items-center gap-2 rounded-xl px-3 text-left" style={{ background: "var(--question-utility-surface)", color: "var(--text2)" }}><Info size={16} aria-hidden="true" style={{ color: "var(--accent)" }} /><span className="min-w-0 truncate text-xs font-semibold" style={{ color: "var(--text)" }}>Info & uitleg</span><CaretRight size={14} className="ml-auto flex-none" aria-hidden="true" /></button>}
-                {current.safetyNote && <button type="button" data-testid="safety-disclosure" aria-haspopup="dialog" aria-expanded={safetyOpen} onClick={() => setSafetyKinkId(current.id)} className="ks-motion-choice focus-ring inline-flex h-12 min-w-0 touch-manipulation items-center gap-2 rounded-xl px-3 text-left" style={{ background: "var(--question-utility-surface)", color: "var(--text2)" }}><ShieldCheck size={16} weight="duotone" style={{ color: "var(--accent)" }} aria-hidden="true" /><span className="text-xs font-semibold" style={{ color: "var(--text)" }}>Veiligheid</span><CaretRight size={14} aria-hidden="true" /></button>}
-              </div>
+                <p data-testid="question-essence" className="break-words text-[var(--text2)]">{presentation.essence}</p>
+                <div data-testid="question-detail-slot" className="flex flex-wrap gap-x-5">
+                  {presentation.hasDetails && (
+                    <button type="button" data-testid="question-info-disclosure" onClick={() => setDetailKinkId(current.id)}
+                      aria-haspopup="dialog" aria-expanded={detailOpen} className="question-context-action ks-motion-choice focus-ring">
+                      <Info size={16} aria-hidden="true" /> Info &amp; uitleg
+                    </button>
+                  )}
+                  {current.safetyNote && (
+                    <button type="button" data-testid="safety-disclosure" onClick={() => setSafetyKinkId(current.id)}
+                      aria-haspopup="dialog" aria-expanded={safetyOpen} className="question-context-action ks-motion-choice focus-ring">
+                      <ShieldCheck size={16} weight="duotone" aria-hidden="true" /> Veiligheid
+                    </button>
+                  )}
+                </div>
+              </header>
 
               <StatusOptionRows current={currentEntry?.status ?? null} onSelect={(status) => handleSelect(current, status)} />
 
-              <section data-testid="question-agreements" className="min-h-0 border-t pb-2 pt-2.5" style={{ borderColor: "color-mix(in srgb, var(--border) 88%, transparent)" }}>
-                <p data-testid="question-agreements-label" className="mb-2 text-xs font-semibold" style={{ color: "var(--text)" }}>Afspraken <span className="font-normal" style={{ color: "var(--text2)" }}>· optioneel</span></p>
-                <div className="grid grid-cols-2 gap-2">{AGREEMENTS.map((agreement) => { const active = currentEntry?.tags?.includes(agreement.value) ?? false; return <button key={agreement.value} type="button" data-tour={agreement.tour} onClick={() => toggleAgreement(agreement.value)} aria-pressed={active} className="focus-ring ks-motion-choice inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold" style={active ? { color: agreement.emphasized ? "var(--accent)" : "var(--text)", background: agreement.emphasized ? "color-mix(in srgb, var(--accent) 10%, var(--surface2))" : "color-mix(in srgb, var(--surface3) 82%, transparent)", border: `1px solid ${agreement.emphasized ? "color-mix(in srgb, var(--accent) 34%, var(--border))" : "color-mix(in srgb, var(--text2) 20%, var(--border))"}` } : { color: "var(--text2)", background: "color-mix(in srgb, var(--surface2) 76%, transparent)", border: "1px solid color-mix(in srgb, var(--border) 92%, var(--text2))" }}>{active ? <Check size={13} weight="bold" aria-hidden="true" /> : <Circle size={13} aria-hidden="true" />}{agreement.label}</button>; })}</div>
-              </section>
+              <QuestionMarkers
+                curious={!!currentEntry?.curious}
+                concealed={!!currentEntry?.privateResponse}
+                onCurious={() => onCuriousChange(current.id, !currentEntry?.curious)}
+                onPrivacy={() => onPrivateChange(current.id, !currentEntry?.privateResponse)}
+              />
 
-              <div className="flex min-h-0 items-center gap-3"><span data-testid="question-progress" className="min-w-0 flex-1 truncate text-xs tabular-nums" style={{ color: "var(--text2)" }}>{progressLabel ?? `${totalDone} van ${kinks.length} beoordeeld`}</span><button type="button" onClick={() => skip(current)} className="ks-motion-choice focus-ring inline-flex h-11 items-center gap-1 rounded-full px-3 text-xs" style={{ color: "var(--text2)", background: "color-mix(in srgb, var(--surface2) 66%, transparent)" }}>Later <ArrowRight size={13} aria-hidden="true" /></button></div>
+              <details key={current.id} data-testid="question-agreements" className="question-agreements">
+                <summary data-tour="question-agreements" data-testid="question-agreements-label" className="focus-ring">
+                  <span>Afspraak of ervaring</span>
+                  <span className="ml-auto text-right font-normal text-[var(--text2)]">
+                    {selectedAgreements.map(({ label }) => label).join(" · ") || "Optioneel"}
+                  </span>
+                  <CaretDown size={16} aria-hidden="true" />
+                </summary>
+                <div className="flex flex-wrap gap-x-5 pb-1">
+                  {AGREEMENTS.map(agreement => {
+                    const active = selectedAgreements.includes(agreement);
+                    return (
+                      <button key={agreement.value} type="button" onClick={() => toggleAgreement(agreement.value)}
+                        aria-pressed={active} className="question-context-action ks-motion-choice focus-ring">
+                        {active ? <Check size={15} weight="bold" aria-hidden="true" /> : <Circle size={15} aria-hidden="true" />}
+                        {agreement.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
+
+              <button type="button" onClick={() => skip(current)}
+                className="ks-motion-choice focus-ring inline-flex min-h-11 items-center gap-1 justify-self-end rounded-full px-3 text-xs text-[var(--text2)]">
+                Later <ArrowRight size={13} aria-hidden="true" />
+              </button>
             </div>
           </div>
         ) : (
@@ -186,9 +228,42 @@ export default function TriageDeck({ kinks, queueItems, entries, focusCategory, 
         )}
       </div>
 
-      {current && presentation.hasDetails && <Sheet open={detailOpen} onClose={() => setDetailKinkId(null)} scrollable aria-label={`Info en uitleg bij ${presentation.title}`}><SheetContent className="overflow-y-auto overscroll-contain px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3" style={{ maxHeight: "min(calc(var(--visual-viewport-height, 100dvh) - 1rem), 36rem)" }}><div className="flex items-center gap-2"><Info size={20} weight="duotone" style={{ color: "var(--accent)" }} aria-hidden="true" /><h3 className="text-lg font-semibold" style={{ color: "var(--text)" }}>Info & uitleg</h3></div><p className="mt-1 text-xs" style={{ color: "var(--text2)" }}>{presentation.title}</p><div className="mt-4 rounded-xl p-3" style={{ background: "color-mix(in srgb, var(--surface2) 72%, transparent)", border: "1px solid color-mix(in srgb, var(--border) 88%, transparent)" }}><p className="text-xs font-semibold" style={{ color: "var(--text2)" }}>In het kort</p><p data-testid="question-detail-essence" className="mt-1 text-sm leading-6" style={{ color: "var(--text)" }}>{presentation.essence}</p></div>{presentation.details && <div className="mt-4"><p className="text-xs font-semibold" style={{ color: "var(--text2)" }}>Meer context</p><p className="mt-1 text-sm leading-6" style={{ color: "var(--text)" }}>{presentation.details}</p></div>}{current.aliases && current.aliases.length > 0 && <div className="mt-4"><p className="text-xs font-semibold" style={{ color: "var(--text2)" }}>Ook bekend als</p><p className="mt-1 text-sm leading-6" style={{ color: "var(--text)" }}>{current.aliases.join(" · ")}</p></div>}<button type="button" onClick={() => setDetailKinkId(null)} className="ks-motion-choice focus-ring mt-5 min-h-12 w-full rounded-xl text-sm font-semibold" style={{ border: "1px solid var(--border)", color: "var(--text2)" }}>Sluit</button></SheetContent></Sheet>}
-      {current?.safetyNote && <Sheet open={safetyOpen} onClose={() => setSafetyKinkId(null)} scrollable aria-label={`Veiligheid bij ${presentation.title}`}><SheetContent className="overflow-y-auto overscroll-contain px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3" style={{ maxHeight: "min(calc(var(--visual-viewport-height, 100dvh) - 1rem), 32rem)" }}><div className="flex items-center gap-2"><ShieldCheck size={20} weight="duotone" style={{ color: "var(--accent)" }} aria-hidden="true" /><h3 className="text-lg font-semibold" style={{ color: "var(--text)" }}>Veiligheid</h3></div><p className="mt-1 text-xs" style={{ color: "var(--text2)" }}>{presentation.title}</p><p className="mt-4 text-sm leading-6" style={{ color: "var(--text)" }}>{current.safetyNote}</p><button type="button" onClick={() => setSafetyKinkId(null)} className="ks-motion-choice focus-ring mt-5 min-h-12 w-full rounded-xl text-sm font-semibold" style={{ border: "1px solid var(--border)", color: "var(--text2)" }}>Sluit</button></SheetContent></Sheet>}
-      {categoryDetail && categoryCopy && <Sheet open onClose={() => setCategoryDetail(null)} scrollable aria-label={`Over ${kinkCategoryLabel(categoryDetail)}`}><SheetContent className="overflow-y-auto overscroll-contain px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3" style={{ maxHeight: "min(calc(var(--visual-viewport-height, 100dvh) - 1rem), 30rem)" }}><div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_ACCENT[categoryDetail] }} aria-hidden="true" /><h3 className="text-lg font-semibold" style={{ color: "var(--text)" }}>{kinkCategoryLabel(categoryDetail)}</h3></div><p className="mt-4 text-sm leading-6" style={{ color: "var(--text)" }}>{categoryCopy}</p><p className="mt-3 text-xs leading-5" style={{ color: "var(--text2)" }}>Deze uitleg helpt termen herkennen. Ze vult niets voor je in en verandert geen antwoorden.</p><button type="button" onClick={() => setCategoryDetail(null)} className="ks-motion-choice focus-ring mt-5 min-h-12 w-full rounded-xl text-sm font-semibold" style={{ border: "1px solid var(--border)", color: "var(--text2)" }}>Begrepen</button></SheetContent></Sheet>}
+      {current && presentation.hasDetails && (
+        <Sheet open={detailOpen} onClose={() => setDetailKinkId(null)} title="Info & uitleg" headerIcon={<Info size={20} weight="duotone" />} variant="surface" contentSized scrollable aria-label={`Info en uitleg bij ${presentation.title}`}>
+          <ExplanationContent>
+            <EditorialHeading title={presentation.title} size="compact" level={3} />
+            <ExplanationSection title="In het kort" emphasis>
+              <ExplanationProse testId="question-detail-essence">{presentation.essence}</ExplanationProse>
+            </ExplanationSection>
+            {presentation.details && (
+              <ExplanationSection title="Meer context">
+                <ExplanationProse>{presentation.details}</ExplanationProse>
+              </ExplanationSection>
+            )}
+            {current.aliases && current.aliases.length > 0 && (
+              <ExplanationSection title="Ook bekend als">
+                <ExplanationProse secondary>{current.aliases.join(" · ")}</ExplanationProse>
+              </ExplanationSection>
+            )}
+          </ExplanationContent>
+        </Sheet>
+      )}
+      {current?.safetyNote && (
+        <Sheet open={safetyOpen} onClose={() => setSafetyKinkId(null)} title="Veiligheid" headerIcon={<ShieldCheck size={20} weight="duotone" />} variant="surface" contentSized scrollable aria-label={`Veiligheid bij ${presentation.title}`}>
+          <ExplanationContent>
+            <EditorialHeading title={presentation.title} size="compact" level={3} />
+            <ExplanationProse>{current.safetyNote}</ExplanationProse>
+          </ExplanationContent>
+        </Sheet>
+      )}
+      {categoryDetail && categoryCopy && (
+        <Sheet open onClose={() => setCategoryDetail(null)} title={kinkCategoryLabel(categoryDetail)} headerIcon={<span className="h-[8px] w-[8px] rounded-full" style={{ background: CATEGORY_ACCENT[categoryDetail] }} />} variant="surface" contentSized scrollable aria-label={`Over ${kinkCategoryLabel(categoryDetail)}`}>
+          <ExplanationContent>
+            <ExplanationProse>{categoryCopy}</ExplanationProse>
+            <ExplanationProse secondary>Deze uitleg helpt termen herkennen. Ze vult niets voor je in en verandert geen antwoorden.</ExplanationProse>
+          </ExplanationContent>
+        </Sheet>
+      )}
     </>
   );
 }

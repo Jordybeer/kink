@@ -18,22 +18,22 @@
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
-    "@serwist/next": "^9.5.11",
+    "@serwist/next": "^9.5.15",
     "chart.js": "^4.5.1",
     "framer-motion": "^12.40.0",
     "jspdf": "^4.2.1",
     "jsqr": "^1.4.0",
-    "next": "16.3.8",
+    "next": "16.4.6",
     "qrcode": "^1.5.4",
     "react": "19.2.4",
     "react-chartjs-2": "^5.3.1",
     "react-dom": "19.2.4",
-    "serwist": "^9.5.11",
+    "serwist": "^9.5.15",
     "vaul": "^1.1.2",
     "zustand": "^5.0.13"
   },
   "overrides": {
-    "browserslist": "4.28.8",
+    "browserslist": "4.29.3",
     "postcss": "^8.5.15"
   },
   "devDependencies": {
@@ -43,12 +43,12 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^4.1.12",
     "braces": "file:vendor/braces",
     "eslint": "^9.39.4",
-    "eslint-config-next": "16.3.8",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }

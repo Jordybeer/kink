@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   Bell,
   CalendarPlus,
@@ -37,6 +37,11 @@ import {
 } from "@/lib/intimacyReminder";
 
 type ComposerMode = IntimacyStatus;
+
+const AGENDA_TABS = [
+  ["planned", "Gepland"],
+  ["completed", "Logboek"],
+] as const;
 
 function localDateInputValue(date = new Date()): string {
   const year = date.getFullYear();
@@ -211,6 +216,7 @@ export default function IntimacyPlanner() {
   const intimacyHydrated = useIntimacyHasHydrated();
 
   const [tab, setTab] = useState<"planned" | "completed">("planned");
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [composerMode, setComposerMode] = useState<ComposerMode | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [calendarTarget, setCalendarTarget] = useState<IntimacyRecord | null>(null);
@@ -345,6 +351,29 @@ export default function IntimacyPlanner() {
 
   const visible = tab === "planned" ? planned : completed;
 
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number;
+    switch (event.key) {
+      case "ArrowLeft":
+        nextIndex = (index - 1 + AGENDA_TABS.length) % AGENDA_TABS.length;
+        break;
+      case "ArrowRight":
+        nextIndex = (index + 1) % AGENDA_TABS.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = AGENDA_TABS.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setTab(AGENDA_TABS[nextIndex][0]);
+    tabRefs.current[nextIndex]?.focus();
+  }
+
   return (
     <PageShell width="2xl">
       <h1 className="sr-only">Intimiteit</h1>
@@ -367,7 +396,7 @@ export default function IntimacyPlanner() {
           <ShieldCheck size={15} className="mt-0.5 flex-none" aria-hidden="true" style={{ color: "var(--accent)" }} />
           <span>Je planning en logboek blijven lokaal op dit toestel.</span>
         </div>
-        <p className="mt-3 text-xs italic tracking-wide" style={{ color: "var(--text2)", opacity: 0.78 }}>
+        <p className="mt-3 text-xs italic tracking-wide" style={{ color: "var(--text2)" }}>
           “Dominant on the streets. Submissive in the sheets.”
         </p>
       </section>
@@ -378,19 +407,20 @@ export default function IntimacyPlanner() {
         className="mb-4 grid grid-cols-2 rounded-xl p-1"
         style={{ background: "var(--surface2)", border: "1px solid var(--border)" }}
       >
-        {([
-          ["planned", "Gepland"],
-          ["completed", "Logboek"],
-        ] as const).map(([value, label]) => {
+        {AGENDA_TABS.map(([value, label], index) => {
           const active = tab === value;
           return (
             <button
               key={value}
+              ref={(node) => { tabRefs.current[index] = node; }}
+              id={`intimacy-tab-${value}`}
               type="button"
               role="tab"
               aria-selected={active}
-              aria-controls="intimacy-tab-panel"
+              aria-controls={`intimacy-panel-${value}`}
+              tabIndex={active ? 0 : -1}
               onClick={() => setTab(value)}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
               className="ks-motion-choice focus-ring min-h-11 rounded-lg px-3 text-sm font-semibold"
               style={{
                 background: active ? "var(--surface)" : "transparent",
@@ -404,8 +434,17 @@ export default function IntimacyPlanner() {
         })}
       </div>
 
-      <div id="intimacy-tab-panel" role="tabpanel" aria-label={tab === "planned" ? "Geplande momenten" : "Logboek"}>
-        {visible.length === 0 ? (
+      {AGENDA_TABS.map(([value]) => (
+      <div
+        key={value}
+        id={`intimacy-panel-${value}`}
+        role="tabpanel"
+        aria-labelledby={`intimacy-tab-${value}`}
+        hidden={tab !== value}
+        tabIndex={0}
+        className="focus-ring"
+      >
+        {tab === value && (visible.length === 0 ? (
           <div className="py-12 text-center">
             <Heart size={38} weight="duotone" aria-hidden="true" className="mx-auto mb-3" style={{ color: "var(--accent)", opacity: 0.7 }} />
             <p className="text-sm font-medium" style={{ color: "var(--text)" }}>
@@ -442,39 +481,46 @@ export default function IntimacyPlanner() {
               />
             ))}
           </div>
-        )}
+        ))}
       </div>
+      ))}
 
       <Sheet
         open={composerMode !== null}
         onClose={closeComposer}
         aria-label={composerMode === "planned" ? "Intiem moment plannen" : "Intiem moment bijhouden"}
+        title={composerTitle}
+        eyebrow={composerMode === "planned" ? "Agenda / een moment voor jullie" : "Agenda / jullie herinneringen"}
+        subtitle="Een klein vooruitzicht. Helemaal van jullie."
+        headerIcon={composerMode === "planned" ? <CalendarPlus size={21} /> : <Heart size={21} weight="fill" />}
         scrollable
-      >
-        <SheetContent
-          className="min-w-0 max-w-full overflow-x-hidden overflow-y-auto px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-4"
-          style={{ maxHeight: "calc(var(--visual-viewport-height, 100dvh) - env(safe-area-inset-top) - 1rem)" }}
-        >
-          <div className="mb-5 flex items-center gap-3">
-            <div
-              className="flex h-11 w-11 flex-none items-center justify-center rounded-xl"
-              style={{ background: "color-mix(in srgb, var(--accent) 10%, transparent)", color: "var(--accent)" }}
-              aria-hidden="true"
+        variant="surface"
+        footer={
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={closeComposer}
+              className="ks-motion-choice focus-ring min-h-11 flex-1 rounded-xl px-3 text-sm font-semibold"
+              style={{ background: "var(--surface2)", color: "var(--text2)" }}
             >
-              {composerMode === "planned" ? <CalendarPlus size={21} /> : <Heart size={21} weight="fill" />}
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-base font-semibold" style={{ color: "var(--text)" }}>
-                {composerTitle}
-              </h2>
-              <p className="text-sm" style={{ color: "var(--text2)" }}>
-                Privé en alleen lokaal opgeslagen
-              </p>
-            </div>
+              Annuleer
+            </button>
+            <button
+              type="button"
+              onClick={saveEntry}
+              className="ks-modal-primary ks-motion-choice focus-ring min-h-11 flex-1 rounded-xl px-3 text-sm font-semibold"
+              style={{ color: "var(--on-accent-fill)" }}
+            >
+              {saveLabel}
+            </button>
           </div>
-
-          <div className="min-w-0 space-y-4">
-            <div className="grid min-w-0 grid-cols-1 gap-3 min-[430px]:grid-cols-2">
+        }
+      >
+        <p className="mb-5 text-sm leading-5" style={{ color: "var(--text2)" }}>
+          Privé en alleen lokaal opgeslagen
+        </p>
+          <div className="min-w-0 space-y-5">
+            <div data-testid="planner-date-time" className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="min-w-0 text-sm font-medium" style={{ color: "var(--text2)" }}>
                 Datum
                 <input
@@ -600,25 +646,6 @@ export default function IntimacyPlanner() {
             <p role="alert" className="mt-3 text-sm" style={{ color: "var(--hard-no)" }}>{formError}</p>
           )}
 
-          <div className="mt-5 flex gap-2">
-            <button
-              type="button"
-              onClick={closeComposer}
-              className="ks-motion-choice focus-ring min-h-11 flex-1 rounded-xl px-3 text-sm font-semibold"
-              style={{ background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--text2)" }}
-            >
-              Annuleer
-            </button>
-            <button
-              type="button"
-              onClick={saveEntry}
-              className="ks-motion-choice focus-ring min-h-11 flex-1 rounded-xl px-3 text-sm font-semibold"
-              style={{ background: "var(--accent-fill)", color: "var(--on-accent-fill)" }}
-            >
-              {saveLabel}
-            </button>
-          </div>
-        </SheetContent>
       </Sheet>
 
       <Sheet

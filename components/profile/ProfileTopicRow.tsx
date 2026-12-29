@@ -1,0 +1,114 @@
+"use client";
+
+import { useId, useRef } from "react";
+import type { Kink, KinkEntry } from "@/types";
+import KinkListRow from "@/components/KinkListRow";
+import PrivateResponseStatus from "@/components/PrivateResponseStatus";
+import { kinkCategoryLabel } from "@/lib/kinks";
+import { STATUS_LABEL } from "@/lib/statusLabels";
+import StatusOptionRows from "@/components/StatusOptionRows";
+import Accordion from "@/components/ui/Accordion";
+import DisclosureBody from "@/components/ui/DisclosureBody";
+import TopicDetailsFields from "./TopicDetailsFields";
+import { ExplanationProse, ExplanationSafety } from "@/components/ExplanationContent";
+
+interface Props {
+  kink: Kink;
+  entry: KinkEntry;
+  editable: boolean;
+  selected: boolean;
+  open: boolean;
+  concealed: boolean;
+  compactPrivate?: boolean;
+  onToggle: () => void;
+  onReveal: () => void;
+  onConceal: () => void;
+  onChange: (partial: Partial<KinkEntry>) => void;
+}
+
+export default function ProfileTopicRow({ kink, entry, editable, selected, open, concealed, compactPrivate = false, onToggle, onReveal, onConceal, onChange }: Props) {
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const visible = !entry.privateResponse || !concealed;
+  const privateLabel = (
+    <>
+      <span className="block break-words text-sm font-semibold" style={{ color: "var(--text)" }}>{kink.name}</span>
+      <span className="mt-0.5 block text-xs" style={{ color: "var(--text2)" }}>{kinkCategoryLabel(kink.category)}</span>
+      {visible && entry.comment && (
+        <span className="mt-1 block break-words text-xs leading-5" style={{ color: "var(--text2)" }}>{entry.comment}</span>
+      )}
+    </>
+  );
+  function close() {
+    trigger.current?.focus({ preventScroll: true });
+    onToggle();
+  }
+  return (
+    <div data-testid="profile-topic-row" data-kink-id={kink.id} className={compactPrivate ? "@container min-w-0" : "min-w-0"}>
+      {compactPrivate ? (
+        <div className="grid min-h-14 min-w-0 items-start gap-x-3 gap-y-1 py-3 @min-[15rem]:grid-cols-[minmax(0,1fr)_min(42%,9rem)]">
+          {visible && editable ? (
+            <button
+              type="button"
+              ref={trigger}
+              onClick={onToggle}
+              aria-label={`${kink.name}, ${entry.status ? STATUS_LABEL[entry.status] : "nog niet beoordeeld"}, bewerken`}
+              aria-expanded={selected && open}
+              aria-controls={id}
+              className="ks-motion-choice focus-ring min-h-11 min-w-0 rounded-lg text-left"
+            >
+              {privateLabel}
+            </button>
+          ) : (
+            <div className="min-w-0 text-left">{privateLabel}</div>
+          )}
+          <PrivateResponseStatus
+            status={entry.status}
+            privateResponse
+            concealed={!visible}
+            subject={kink.name}
+            onReveal={onReveal}
+            onConceal={onConceal}
+            plain
+          />
+        </div>
+      ) : (
+        <>
+          <KinkListRow kink={kink} entry={entry} editable={editable && visible} concealed={!visible}
+            onOpen={() => { trigger.current?.focus({ preventScroll: true }); onToggle(); }} triggerRef={trigger} expanded={open} controls={id} />
+          {editable && entry.privateResponse && (
+            <button type="button" onClick={visible ? onConceal : onReveal}
+              aria-label={`Privéantwoord voor ${kink.name} ${visible ? "opnieuw verbergen" : "tonen"}`}
+              className="focus-ring ks-motion-choice min-h-11 text-sm font-medium" style={{ color: "var(--text2)" }}>
+              {visible ? "Opnieuw verbergen" : "Privéantwoord tonen"}
+            </button>
+          )}
+        </>
+      )}
+      {visible && editable && (
+        <DisclosureBody open={selected && open} id={id} data-testid="profile-inline-editor" contentClassName="pb-5 pt-3 [overflow-wrap:anywhere]">
+          {selected && (
+            <>
+              {(kink.description || kink.safetyNote) && (
+                <div className="mb-4 grid min-w-0 gap-4">
+                  {kink.description && <ExplanationProse secondary>{kink.description}</ExplanationProse>}
+                  {kink.safetyNote && <ExplanationSafety>{kink.safetyNote}</ExplanationSafety>}
+                </div>
+              )}
+              <h4 className="mb-2 text-sm font-semibold">Mijn antwoord</h4>
+              <StatusOptionRows current={entry.status} presentation="list" onSelect={(status) => onChange({ status, desire: null })} />
+              <Accordion trigger="Details" className="mt-3" contentClassName="pb-2 pt-2">
+                <TopicDetailsFields entry={entry} onChange={onChange} />
+              </Accordion>
+              <button type="button" onClick={close}
+                className="focus-ring ks-motion-choice mt-3 min-h-11 px-1 text-sm font-semibold"
+                style={{ color: "var(--accent-text)" }}>
+                Klaar
+              </button>
+            </>
+          )}
+        </DisclosureBody>
+      )}
+    </div>
+  );
+}

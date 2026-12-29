@@ -53,8 +53,7 @@ test("questionnaire progress and answer selection share the scene motion contrac
 
 test("settings choices and switches respond immediately without moving under reduced motion", async ({ page }) => {
   await seedAndGo(page, "/", [PROFILE_ALEX]);
-  await page.getByRole("button", { name: "Meer opties" }).click();
-  await page.getByRole("menuitem", { name: "Instellingen" }).click();
+  await page.getByRole("button", { name: "Instellingen", exact: true }).click();
   const settings = page.getByRole("dialog", { name: "Instellingen" });
   const backup = settings.getByRole("button", { name: /Back-up maken/ });
   expect((await transition(backup)).duration).toContain(0.14);
@@ -68,7 +67,7 @@ test("settings choices and switches respond immediately without moving under red
   expect((await transition(lightSurface)).duration.every((d) => d === 0)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(settings).not.toBeVisible();
-  await expect(page.getByRole("button", { name: "Meer opties" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Instellingen", exact: true })).toBeFocused();
 });
 
 test("ambient motion pauses while the document is hidden and resumes without remounting", async ({ page }) => {
@@ -127,14 +126,25 @@ test("scene reorder keeps the focused control and aftercare honours disabled and
   await expect(save).toHaveCSS("transition-duration", /^(0s)(, 0s)*$/);
 });
 
-test("relationship ornament pauses offscreen while contract help traps and restores keyboard focus", async ({ page }) => {
-  await seedAndGo(page, `/contract?a=${PROFILE_ALEX.id}&b=${PROFILE_SAM.id}`, [PROFILE_ALEX, PROFILE_SAM]);
-  const thread = page.locator(".ks-relation-thread").first();
+test("Compare ornament pauses offscreen and for reduced motion while contract help traps and restores keyboard focus", async ({ page }) => {
+  await seedAndGo(page, `/compare?a=${PROFILE_ALEX.id}&b=${PROFILE_SAM.id}`, [PROFILE_ALEX, PROFILE_SAM]);
+  // The header connector is desktop-only; the result rows connect both answers on these viewports.
+  const thread = page.locator(".compare-kink-row .ks-relation-thread").first();
+  await thread.scrollIntoViewIfNeeded();
+  await expect(thread).toBeInViewport();
+  await expect(thread).toHaveCSS("animation-play-state", "running");
+  await page.getByRole("link", { name: "Plan een scène", exact: true }).scrollIntoViewIfNeeded();
+  await expect(thread).not.toBeInViewport();
+  await expect(thread).toHaveCSS("animation-play-state", "paused");
   await thread.scrollIntoViewIfNeeded();
   await expect(thread).toHaveCSS("animation-play-state", "running");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(thread).toHaveCSS("animation-name", "none");
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(`/contract?a=${PROFILE_ALEX.id}&b=${PROFILE_SAM.id}`);
   const why = page.getByRole("button", { name: "Waarom een echte naam toevoegen?", exact: true });
   await why.scrollIntoViewIfNeeded();
-  await expect(thread).toHaveCSS("animation-play-state", "paused");
   await why.focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Waarom echte namen toevoegen" });
@@ -146,4 +156,64 @@ test("relationship ornament pauses offscreen while contract help traps and resto
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
   await expect(why).toBeFocused();
+});
+
+test("modal interruption preserves finite opacity and non-draggable surface backdrop", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedAndGo(page, "/intimacy", [PROFILE_ALEX, PROFILE_SAM]);
+  await page.evaluate(() => {
+    const state = window as unknown as { sheetOpacityWrites: string[] };
+    state.sheetOpacityWrites = [];
+    Object.defineProperty(CSSStyleDeclaration.prototype, "opacity", {
+      configurable: true,
+      get() { return this.getPropertyValue("opacity"); },
+      set(value) { state.sheetOpacityWrites.push(String(value)); this.setProperty("opacity", String(value)); },
+    });
+  });
+  const trigger = page.getByRole("button", { name: "Moment plannen", exact: true }).first();
+  const sheet = page.getByRole("dialog", { name: "Intiem moment plannen", exact: true });
+  const scrollBefore = await page.evaluate(() => window.scrollY);
+  for (let index = 0; index < 3; index++) {
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(sheet).toBeFocused();
+    if (index === 1) await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    // Reopen during exit rather than waiting for the sheet to unmount.
+    await page.keyboard.press("Enter");
+    await expect(sheet).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  }
+  expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(scrollBefore, 0);
+  const writes = await page.evaluate(() => (window as unknown as { sheetOpacityWrites: string[] }).sheetOpacityWrites);
+  expect(writes.length).toBeGreaterThan(0);
+  expect(writes.every((value) => Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 1)).toBe(true);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(`/scene?a=${PROFILE_ALEX.id}&b=${PROFILE_SAM.id}`);
+  const addKinks = page.getByRole("button", { name: "Kinks toevoegen", exact: true });
+  await addKinks.click();
+  const draggable = page.getByRole("dialog", { name: "Kinks toevoegen", exact: true });
+  await expect(draggable).toHaveAttribute("data-sheet-variant", "surface");
+  await expect(draggable).toBeFocused();
+  const handle = draggable.getByRole("heading", { name: "Toevoegen aan setlist", exact: true });
+  await expect.poll(() => draggable.evaluate((element) => Math.abs(element.getBoundingClientRect().bottom - window.innerHeight))).toBeLessThan(1);
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 65, { steps: 12 });
+  const opacity = await page.locator('[aria-hidden="true"].fixed.inset-0 > div').last().evaluate((element) => Number(getComputedStyle(element).opacity));
+  expect(opacity).toBeGreaterThan(0);
+  // Scrollable editorial surfaces do not drag; keep the backdrop fully dimmed.
+  expect(opacity).toBeCloseTo(1, 2);
+  await testInfo.attach("sheet-motion-measurements", {
+    body: JSON.stringify({ finiteOpacityWrites: writes.length, numericDragOpacity: opacity, scrollBefore, scrollAfter: await page.evaluate(() => window.scrollY) }),
+    contentType: "application/json",
+  });
+  await page.mouse.up();
+  await page.keyboard.press("Escape");
+  await expect(draggable).toHaveCount(0);
+  await expect(addKinks).toBeFocused();
 });

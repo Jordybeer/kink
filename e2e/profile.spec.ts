@@ -41,8 +41,9 @@ test.describe("Profielpagina — Alex (gevorderd, Dominant)", () => {
     await expect(page.getByRole("button", { name: "Uitleg antwoordkeuzes" })).toBeVisible();
 
     const controls = [
-      page.getByRole("button", { name: "Eerst vragen" }),
-      page.getByRole("button", { name: "Eerste keer" }),
+      page.getByRole("button", { name: "Privé", exact: true }),
+      page.getByRole("button", { name: "Nieuwsgierig", exact: true }),
+      page.getByTestId("question-agreements-label"),
       page.getByRole("button", { name: /Later/ }),
     ];
 
@@ -104,6 +105,7 @@ test.describe("Profielpagina — Alex (gevorderd, Dominant)", () => {
     const dialog = page.getByRole("dialog", { name: "Profiel bewerken" });
     const header = dialog.getByTestId("profile-edit-header");
     const scrollBody = dialog.getByTestId("profile-edit-scroll-body");
+    await expect(dialog.getByTestId("sheet-scroll-body")).toHaveCount(0);
     const footer = dialog.getByTestId("profile-edit-footer");
     const nameInput = dialog.getByLabel("Naam of alias");
 
@@ -194,7 +196,7 @@ test.describe("Profielpagina — Alex (gevorderd, Dominant)", () => {
     await expect(page.getByRole("img", { name: /Heel graag/ })).toHaveCount(0);
 
     const yes = page.getByTestId("profile-read-status-yes");
-    const yesSummary = page.getByTestId("profile-read-status-yes-summary");
+    const yesSummary = page.locator("#profile-read-status-yes-content");
     await expect(yes).toBeVisible();
     await expect(yes).toHaveAccessibleName(/Heel graag, 6 antwoorden/);
     await expect(yesSummary.getByText("Spanking (hand) — giving", { exact: true })).toBeVisible();
@@ -318,14 +320,14 @@ test.describe("Profielpagina — Alex (gevorderd, Dominant)", () => {
   });
 
   test("Impact Play categorie is zichtbaar wanneer onderwerpen bewust worden beheerd", async ({ page }) => {
-    await page.getByRole("button", { name: /Onderwerpen beheren/ }).click();
+    await page.getByRole("button", { name: "Catalogus doorzoeken", exact: true }).click();
     const impactCategory = page.locator('button[aria-controls="category-impact-content"]');
     await expect(impactCategory).toBeVisible();
     await expect(impactCategory).toContainText("Impact Play");
   });
 
   test("gesloten categorieën zijn inert tot ze geopend worden", async ({ page }) => {
-    await page.getByRole("button", { name: /Onderwerpen beheren/ }).click();
+    await page.getByRole("button", { name: "Catalogus doorzoeken", exact: true }).click();
     const content = page.locator("#category-impact-content");
 
     await expect(content).toHaveAttribute("aria-hidden", "true");
@@ -337,11 +339,11 @@ test.describe("Profielpagina — Alex (gevorderd, Dominant)", () => {
     await expect(content.locator('button[aria-label*=", bewerken"]').first()).toBeVisible();
   });
 
-  test("onderwerpen beheren is een expliciete cataloguseditor zonder permanente filterchrome", async ({ page }) => {
+  test("de zoekknop opent een expliciete cataloguseditor zonder permanente filterchrome", async ({ page }) => {
     await expect(page.getByTestId("profile-catalog-controls")).toHaveCount(0);
     await expect(page.getByPlaceholder("Zoek in de volledige catalogus…")).toHaveCount(0);
 
-    await page.getByRole("button", { name: /Onderwerpen beheren/ }).click();
+    await page.getByRole("button", { name: "Catalogus doorzoeken", exact: true }).click();
 
     await expect(page.getByTestId("profile-catalog-manager-header")).toBeVisible();
     await expect(page.getByRole("button", { name: "Gereed", exact: true })).toBeVisible();
@@ -352,11 +354,11 @@ test.describe("Profielpagina — Alex (gevorderd, Dominant)", () => {
 
     await page.getByRole("button", { name: "Gereed", exact: true }).click();
     await expect(page.getByTestId("profile-catalog-controls")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Onderwerpen beheren/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Catalogus doorzoeken", exact: true })).toBeVisible();
   });
 
   test("categoriefilter blijft zichtbaar en wijzigbaar tijdens zoeken", async ({ page }) => {
-    await page.getByRole("button", { name: /Onderwerpen beheren/ }).click();
+    await page.getByRole("button", { name: "Catalogus doorzoeken", exact: true }).click();
     await page.getByRole("button", { name: /Alle categorieën/ }).click();
 
     const categoryDialog = page.getByRole("dialog", { name: "Categorie kiezen" });
@@ -379,7 +381,7 @@ test.describe("Profielpagina — Alex (gevorderd, Dominant)", () => {
   });
 
   test("onderwerpdetails zijn optioneel en bereikbaar zonder statuswijziging", async ({ page }) => {
-    await page.getByRole("button", { name: /Onderwerpen beheren/ }).click();
+    await page.getByRole("button", { name: "Catalogus doorzoeken", exact: true }).click();
     const search = page.getByPlaceholder("Zoek in de volledige catalogus…");
     await search.fill("spanking");
 
@@ -387,20 +389,20 @@ test.describe("Profielpagina — Alex (gevorderd, Dominant)", () => {
     await expect(result).toBeVisible();
     await result.click();
 
-    const dialog = page.getByRole("dialog", { name: /spanking.*bewerken/i });
-    await expect(dialog.getByRole("button", { name: "Klaar" })).toBeVisible();
-    await dialog.getByRole("button", { name: "Stap 2 van 2: Details" }).click();
-    await expect(dialog.getByRole("heading", { name: "Details" })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Eerst vragen" })).toBeVisible();
-    await dialog.getByRole("button", { name: "Klaar" }).click();
-    await expect(dialog).toBeHidden();
+    const editor = result.locator("..").getByTestId("profile-inline-editor");
+    await expect(editor.getByRole("button", { name: "Klaar" })).toBeVisible();
+    await editor.getByRole("button", { name: "Details", exact: true }).click();
+    await expect(editor.getByRole("button", { name: /^Eerst vragen\b/ })).toBeVisible();
+    await editor.getByRole("button", { name: "Klaar" }).click();
+    await expect(editor).toHaveAttribute("aria-hidden", "true");
+    await expect(result).toBeFocused();
   });
 
   test("kink-status instellen via de cataloguseditor", async ({ page }) => {
     const emptyAlex = { ...PROFILE_ALEX, entries: {} };
     await seedAndGo(page, "/profile/pw-alex-001", [emptyAlex]);
 
-    await page.getByRole("button", { name: /Onderwerpen beheren/ }).click();
+    await page.getByRole("button", { name: "Catalogus doorzoeken", exact: true }).click();
     const search = page.getByPlaceholder("Zoek in de volledige catalogus…");
     await search.fill("spanking");
 
@@ -489,7 +491,7 @@ test.describe("Gedeeld profiel", () => {
   });
 
   test("catalogusbeheer is niet aanwezig", async ({ page }) => {
-    await expect(page.getByRole("button", { name: /Onderwerpen beheren/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Catalogus doorzoeken", exact: true })).toHaveCount(0);
   });
 
   test("gedeeld profiel kan niet opnieuw gedeeld worden", async ({ page }) => {
@@ -522,8 +524,8 @@ test.describe("Privé antwoorden op eigen profiel", () => {
 
     const privateSection = page.getByTestId("profile-read-private");
     await expect(privateSection).toContainText("1");
-    await expect(page.getByTestId("profile-read-status-yes-summary")).not.toContainText("Spanking (hand) — giving");
-    await expect(page.getByTestId("profile-read-status-yes-summary")).not.toContainText("Dit is alleen voor mezelf bedoeld");
+    await expect(page.locator("#profile-read-status-yes-content")).not.toContainText("Spanking (hand) — giving");
+    await expect(page.locator("#profile-read-status-yes-content")).not.toContainText("Dit is alleen voor mezelf bedoeld");
     await privateSection.click();
 
     const secret = page.getByText("Dit is alleen voor mezelf bedoeld", { exact: true });
@@ -531,12 +533,15 @@ test.describe("Privé antwoorden op eigen profiel", () => {
 
     const reveal = page.getByRole("button", { name: "Privéantwoord voor Spanking (hand) — giving tonen", exact: true });
     await expect(reveal).toBeVisible();
-    await reveal.click();
+    await reveal.focus();
+    await page.keyboard.press("Enter");
     await expect(secret).toBeVisible();
 
-    const conceal = page.getByRole("button", { name: "Privéantwoord voor Spanking (hand) — giving opnieuw verbergen", exact: true });
+    const conceal = page.getByRole("button", { name: "Privéantwoord voor Spanking (hand) — giving, Heel graag, opnieuw verbergen", exact: true });
     await expect(conceal).toBeVisible();
-    await conceal.click();
+    await expect(conceal).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(reveal).toBeFocused();
     await expect(secret).toHaveCount(0);
   });
 });

@@ -3,6 +3,7 @@ import { useState, useCallback, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import DisclosureBody from "@/components/ui/DisclosureBody";
 import { useMotionSafe } from "@/lib/motion";
 import { useStore, useHasHydrated } from "@/lib/store";
 import { useContractStore } from "@/lib/contractStore";
@@ -18,7 +19,7 @@ import ProfileSelect from "@/components/ProfileSelect";
 import TimePicker from "@/components/TimePicker";
 import DurationStepper from "@/components/DurationStepper";
 import AftercareSheet from "@/components/AftercareSheet";
-import { ArrowRight, CaretDown, CaretRight, CaretUp, Check, ListPlus, Plus, Trash, X } from "@phosphor-icons/react";
+import { ArrowRight, CaretDown, CaretRight, CaretUp, Check, ListPlus, Plus, Trash } from "@phosphor-icons/react";
 import { moveUp, moveDown } from "@/lib/sceneOrder";
 import { comparableEntry, visibleStatus, visibleUsedInScene } from "@/lib/privateResponses";
 import { directionalCompareLabel, directionalComparisonEntries } from "@/lib/directionality";
@@ -154,98 +155,95 @@ function SceneItemRow({
           </button>
         </div>
 
-        <div
-          id={detailsId}
-          className={`accordion-content ${visibleDetails ? "open" : ""}`}
-          aria-hidden={!visibleDetails}
-          inert={visibleDetails ? undefined : true}
-        >
-          <div className="accordion-inner space-y-3 pt-3">
-            <div className="flex items-start gap-2">
-              <label className="flex-none pt-1 text-xs" style={{ color: "var(--text2)", minWidth: 32 }}>Duur</label>
-              <DurationStepper
-                value={item.duration}
-                disabled={locked}
-                onChange={(v) => onUpdate(item.id, { duration: v })}
-              />
-            </div>
-            <textarea
-              rows={2}
-              value={item.note}
-              readOnly={locked}
-              onChange={(e) => onUpdate(item.id, { note: e.target.value })}
-              placeholder="Notitie…"
-              aria-label={`Notitie bij ${item.name}`}
-              className="focus-ring w-full resize-none rounded-lg px-3 py-2 focus:outline-none read-only:opacity-70"
-              style={{ background: "var(--surface2)", border: "1px solid var(--control-border)", color: "var(--text)", fontSize: 14 }}
+        <DisclosureBody open={visibleDetails} id={detailsId} contentClassName="space-y-3 pt-3">
+          <div className="flex items-start gap-2">
+            <label className="flex-none pt-1 text-xs" style={{ color: "var(--text2)", minWidth: 32 }}>Duur</label>
+            <DurationStepper
+              value={item.duration}
+              disabled={locked}
+              onChange={(v) => onUpdate(item.id, { duration: v })}
             />
-
-            {!locked && (
-              <div className="flex items-center gap-1 border-t pt-2" style={{ borderColor: "var(--border)" }}>
-                <span className="mr-auto text-xs" style={{ color: "var(--text2)" }}>Volgorde &amp; beheer</span>
-                <button
-                  ref={moveUpRef}
-                  onClick={() => {
-                    onMoveUp(index);
-                    // At the endpoint this control becomes disabled. Keep keyboard
-                    // focus on the same item, on its remaining reorder action.
-                    if (index === 1) requestAnimationFrame(() => moveDownRef.current?.focus({ preventScroll: true }));
-                  }}
-                  disabled={index === 0}
-                  aria-label="Naar boven verplaatsen"
-                  className="ks-motion-choice focus-ring flex h-11 w-11 items-center justify-center rounded-lg disabled:opacity-30"
-                  style={{ color: "var(--text2)" }}
-                >
-                  <CaretUp size={16} aria-hidden="true" />
-                </button>
-                <button
-                  ref={moveDownRef}
-                  onClick={() => {
-                    onMoveDown(index);
-                    if (index === totalItems - 2) requestAnimationFrame(() => moveUpRef.current?.focus({ preventScroll: true }));
-                  }}
-                  disabled={index === totalItems - 1}
-                  aria-label="Naar beneden verplaatsen"
-                  className="ks-motion-choice focus-ring flex h-11 w-11 items-center justify-center rounded-lg disabled:opacity-30"
-                  style={{ color: "var(--text2)" }}
-                >
-                  <CaretDown size={16} aria-hidden="true" />
-                </button>
-                <button
-                  onClick={() => onDelete(item.id)}
-                  aria-label={`${item.name} verwijderen`}
-                  className="ks-motion-choice focus-ring flex h-11 w-11 items-center justify-center rounded-lg"
-                  style={{ color: "var(--hard-no)" }}
-                >
-                  <Trash size={16} aria-hidden="true" />
-                </button>
-              </div>
-            )}
           </div>
-        </div>
+          <textarea
+            rows={2}
+            value={item.note}
+            readOnly={locked}
+            onChange={(e) => onUpdate(item.id, { note: e.target.value })}
+            placeholder="Notitie…"
+            aria-label={`Notitie bij ${item.name}`}
+            className="focus-ring w-full resize-none rounded-lg px-3 py-2 focus:outline-none read-only:opacity-70"
+            style={{ background: "var(--surface2)", border: "1px solid var(--control-border)", color: "var(--text)", fontSize: 14 }}
+          />
+
+          {!locked && (
+            <div className="flex items-center gap-1 border-t pt-2" style={{ borderColor: "var(--border)" }}>
+              <span className="mr-auto text-xs" style={{ color: "var(--text2)" }}>Volgorde &amp; beheer</span>
+              <button
+                ref={moveUpRef}
+                onClick={() => {
+                  onMoveUp(index);
+                  // At the endpoint this control becomes disabled. Keep keyboard
+                  // focus on the same item, on its remaining reorder action.
+                  if (index === 1) requestAnimationFrame(() => moveDownRef.current?.focus({ preventScroll: true }));
+                }}
+                disabled={index === 0}
+                aria-label="Naar boven verplaatsen"
+                className="ks-motion-choice focus-ring flex h-11 w-11 items-center justify-center rounded-lg disabled:opacity-30"
+                style={{ color: "var(--text2)" }}
+              >
+                <CaretUp size={16} aria-hidden="true" />
+              </button>
+              <button
+                ref={moveDownRef}
+                onClick={() => {
+                  onMoveDown(index);
+                  if (index === totalItems - 2) requestAnimationFrame(() => moveUpRef.current?.focus({ preventScroll: true }));
+                }}
+                disabled={index === totalItems - 1}
+                aria-label="Naar beneden verplaatsen"
+                className="ks-motion-choice focus-ring flex h-11 w-11 items-center justify-center rounded-lg disabled:opacity-30"
+                style={{ color: "var(--text2)" }}
+              >
+                <CaretDown size={16} aria-hidden="true" />
+              </button>
+              <button
+                onClick={() => onDelete(item.id)}
+                aria-label={`${item.name} verwijderen`}
+                className="ks-motion-choice focus-ring flex h-11 w-11 items-center justify-center rounded-lg"
+                style={{ color: "var(--hard-no)" }}
+              >
+                <Trash size={16} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </DisclosureBody>
       </div>
     </motion.div>
   );
 }
 
 function KinkChip({
-  name, added, color, onAdd,
-}: { name: string; added: boolean; color: string; onAdd: () => void }) {
+  name, added, color, onAdd, featured = false,
+}: { name: string; added: boolean; color: string; onAdd: () => void; featured?: boolean }) {
+  const t = useMotionSafe();
   return (
-    <button
+    <motion.button
+      type="button"
       onClick={onAdd}
       disabled={added}
-      className="ks-motion-choice text-xs px-3 py-1.5 rounded-full border focus-ring disabled:opacity-40 flex items-center gap-1"
-      style={{
-        background: added ? "transparent" : `color-mix(in srgb, ${color} 12%, transparent)`,
-        borderColor: added ? "var(--border)" : `color-mix(in srgb, ${color} 45%, transparent)`,
-        color: added ? "var(--text2)" : color,
-        minHeight: 44,
-      }}
+      data-added={added}
+      aria-label={`${name}, ${added ? "Toegevoegd" : "Toevoegen aan setlist"}`}
+      whileTap={t.tap}
+      transition={t.state}
+      className={`ks-modal-choice ks-motion-choice focus-ring min-w-0 ${featured ? "ks-modal-choice-featured" : ""} disabled:cursor-default`}
+      style={{ "--choice-color": color } as import("react").CSSProperties}
     >
-      {!added && <Plus size={12} aria-hidden="true" />}
-      {name}
-    </button>
+      <span className="ks-modal-choice-rail" aria-hidden="true" />
+      <span className="min-w-0 flex-1 break-words text-sm font-semibold leading-5">{name}</span>
+      <span aria-hidden="true" className="ks-modal-choice-action">
+        {added ? <Check size={16} weight="bold" /> : <Plus size={17} />}
+      </span>
+    </motion.button>
   );
 }
 
@@ -271,6 +269,7 @@ function ScenePage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [safeword, setSafeword] = useState("");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [suggestionSearch, setSuggestionSearch] = useState("");
   const [showAftercare, setShowAftercare] = useState(false);
 
   const currentScene = sceneId ? scenes.find((s) => s.id === sceneId) ?? null : null;
@@ -473,13 +472,14 @@ function ScenePage() {
   return (
     <>
       <main
+        data-scene-main
         className="mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col px-4"
         style={{
           paddingTop: 20,
           paddingBottom: showEditorBar
-            ? "calc(136px + env(safe-area-inset-bottom))"
+            ? "var(--scene-toolbar-clearance, calc(136px + env(safe-area-inset-bottom)))"
             : showPlayBar
-              ? "calc(72px + env(safe-area-inset-bottom))"
+              ? "var(--scene-toolbar-clearance, calc(72px + env(safe-area-inset-bottom)))"
               : 32,
         }}
       >
@@ -523,22 +523,28 @@ function ScenePage() {
           </button>
         </div>
 
-        <div className="mb-3 flex items-center gap-1.5">
-          <label htmlFor="scene-date" className="sr-only">Datum</label>
-          <input
-            id="scene-date"
-            type="date"
-            value={sceneDate}
-            onChange={(e) => { if (!isConsentLocked) { setSceneDate(e.target.value); setSaved(false); } }}
-            disabled={isConsentLocked}
-            className="focus-ring flex-1 rounded-lg px-2 focus:outline-none"
-            style={{ background: "var(--surface2)", border: "1px solid var(--control-border)", color: "var(--text2)", fontSize: 12, minHeight: "var(--touch-target)", maxWidth: 180 }}
-          />
-          <TimePicker
-            value={sceneTime}
-            disabled={isConsentLocked}
-            onChange={(v) => { if (!isConsentLocked) { setSceneTime(v); setSaved(false); } }}
-          />
+        <div className="mb-3 flex flex-wrap items-end gap-3">
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="scene-date" className="text-xs font-medium" style={{ color: "var(--text2)" }}>Datum</label>
+            <input
+              id="scene-date"
+              type="date"
+              value={sceneDate}
+              onChange={(e) => { if (!isConsentLocked) { setSceneDate(e.target.value); setSaved(false); } }}
+              disabled={isConsentLocked}
+              className="focus-ring min-w-0 max-w-full rounded-lg px-2 focus:outline-none"
+              style={{ background: "var(--surface2)", border: "1px solid var(--control-border)", color: "var(--text2)", fontSize: 16, minHeight: "var(--touch-target)" }}
+            />
+          </div>
+          <div className="grid gap-1">
+            <label htmlFor="scene-time" className="text-xs font-medium" style={{ color: "var(--text2)" }}>Tijd</label>
+            <TimePicker
+              id="scene-time"
+              value={sceneTime}
+              disabled={isConsentLocked}
+              onChange={(v) => { if (!isConsentLocked) { setSceneTime(v); setSaved(false); } }}
+            />
+          </div>
         </div>
 
         {needsProfiles && (
@@ -572,22 +578,18 @@ function ScenePage() {
 
         {showOptionalContract && profileA && profileB && (
           <section
-            className="mb-3 flex flex-col gap-3 rounded-xl p-3 sm:flex-row sm:items-center"
-            style={{ background: "color-mix(in srgb, var(--accent) 5%, var(--surface2))", border: "1px solid var(--border)" }}
+            className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1"
             aria-labelledby="scene-contract-title"
           >
             <div className="min-w-0 flex-1">
-              <p id="scene-contract-title" className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
-                Contract · optioneel
-              </p>
-              <p className="mt-1 text-xs leading-5" style={{ color: "var(--text2)" }}>
-                Een contract kan jullie kink-matches en afspraken als extra startpunt geven, zodat je de scène persoonlijker kunt maken.
+              <p id="scene-contract-title" className="text-sm" style={{ color: "var(--text2)" }}>
+                Een contract is optioneel.
               </p>
             </div>
             <Link
               href={`/contract?a=${profileA.id}&b=${profileB.id}`}
-              className="ks-motion-choice focus-ring inline-flex min-h-11 flex-none items-center justify-center gap-1 rounded-lg px-3 text-xs font-semibold"
-              style={{ color: "var(--accent)", border: "1px solid var(--border-accent)" }}
+              className="ks-motion-choice focus-ring inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-semibold"
+              style={{ color: "var(--accent)" }}
             >
               Contract opstellen
               <ArrowRight size={13} aria-hidden="true" />
@@ -604,7 +606,7 @@ function ScenePage() {
             onChange={(e) => { if (!isConsentLocked) { setSafeword(e.target.value); setSaved(false); } }}
             disabled={isConsentLocked}
             placeholder="bijv. rood"
-            className="focus-ring flex-1 rounded-lg px-3 focus:outline-none"
+            className="focus-ring min-w-0 flex-1 rounded-lg px-3 focus:outline-none"
             style={{ background: "var(--surface)", border: "1px solid var(--control-border)", color: "var(--text)", fontSize: 14, minHeight: "var(--touch-target)" }}
           />
         </div>
@@ -640,7 +642,7 @@ function ScenePage() {
                 <ListPlus size={48} weight="duotone" aria-hidden="true" style={{ color: "var(--text2)" }} />
               </div>
               <p className="mb-1 text-sm font-medium" style={{ color: "var(--text)" }}>Lege setlist</p>
-              <p className="text-sm" style={{ color: "var(--text2)" }}>Voeg kinks of eigen items toe via de balk onderaan</p>
+              <p className="text-sm" style={{ color: "var(--text2)" }}>{hasKinks && !isCompleted && !isConsentLocked ? "Kies ‘Kinks toevoegen’ of voeg onderaan een eigen item toe." : "Voeg onderaan een eigen item toe."}</p>
             </div>
           ) : (
             <div>
@@ -664,6 +666,7 @@ function ScenePage() {
 
       {showEditorBar && (
         <div
+          data-scene-toolbar
           className="fixed bottom-0 left-0 right-0 z-40"
           style={{ background: "color-mix(in srgb, var(--bg) 92%, transparent)", backdropFilter: "blur(18px)", borderTop: "1px solid var(--border)", padding: "10px 16px", paddingBottom: "max(10px, env(safe-area-inset-bottom))" }}
         >
@@ -725,6 +728,7 @@ function ScenePage() {
       {showPlayBar && currentScene && (
         <div
           data-scene-play-bar
+          data-scene-toolbar
           className="fixed bottom-0 left-0 right-0 z-40"
           style={{ background: "color-mix(in srgb, var(--bg) 94%, transparent)", backdropFilter: "blur(18px)", borderTop: "1px solid var(--border)", padding: "10px 16px", paddingBottom: "max(10px, env(safe-area-inset-bottom))" }}
         >
@@ -752,53 +756,85 @@ function ScenePage() {
         />
       )}
 
-      <Sheet open={drawerOpen} onClose={() => setDrawerOpen(false)} aria-label="Kinks toevoegen">
-        <div className="rounded-t-2xl px-4 pt-5 pb-8" style={{ background: "var(--surface)", maxHeight: "70vh", overflowY: "auto" }}>
-          <div className="w-10 h-1 rounded-full mx-auto mb-5" style={{ background: "var(--border)" }} aria-hidden="true" />
-
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-sm font-bold" style={{ color: "var(--text)" }}>Toevoegen aan setlist</h2>
+      <Sheet
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title="Toevoegen aan setlist"
+        eyebrow="Scène / samenstellen"
+        subtitle="Een setlist van dingen die jullie écht willen verkennen."
+        aria-label="Kinks toevoegen"
+        variant="surface"
+        scrollable
+        headerIcon={<ListPlus size={20} aria-hidden="true" />}
+        footer={
+          <div className="grid min-w-0 grid-cols-1 gap-2 min-[360px]:grid-cols-[minmax(0,1fr)_auto] min-[360px]:items-center">
+            <span className="min-w-0 break-words text-sm" style={{ color: "var(--text2)" }}>
+              {items.length} {items.length === 1 ? "item" : "items"} in de setlist
+            </span>
             <button
+              type="button"
               onClick={() => setDrawerOpen(false)}
-              className="ks-motion-choice focus-ring rounded-lg"
-              style={{ minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text2)" }}
-              aria-label="Sluiten"
+              className="ks-modal-primary ks-motion-choice focus-ring min-h-11 min-w-0 w-full rounded-xl px-5 text-sm font-semibold whitespace-normal min-[360px]:w-auto"
+              style={{ color: "var(--on-accent-fill)" }}
             >
-              <X size={16} aria-hidden="true" />
+              Klaar
             </button>
           </div>
+        }
+      >
+        <div className="pb-2">
+          <p className="mb-4 text-sm leading-5" style={{ color: "var(--text2)" }}>
+            Suggesties helpen kiezen, maar zijn nooit automatisch toestemming.
+          </p>
+          <label htmlFor="scene-suggestion-search" className="sr-only">Zoek een interesse</label>
+          <input
+            id="scene-suggestion-search"
+            type="search"
+            value={suggestionSearch}
+            onChange={(event) => setSuggestionSearch(event.target.value)}
+            placeholder="Zoek een interesse"
+            className="focus-ring mb-5 min-h-12 w-full min-w-0 rounded-xl px-4 text-base outline-none"
+            style={{ background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--text)" }}
+          />
 
-          {topKinks.length > 0 && (
-            <div className="mb-5">
-              <p className="text-sm mb-3" style={{ fontFamily: "var(--font-display, Georgia, serif)", fontStyle: "italic", fontWeight: 400, color: "var(--accent2)" }}>Meest gebruikt</p>
-              <div className="flex flex-wrap gap-2">
-                {topKinks.map((k) => (
-                  <KinkChip key={k.id} name={directionalCompareLabel(k.id, k.name)} added={addedKinkIds.has(k.id)} color="var(--accent2)" onAdd={() => addFromKink(directionalCompareLabel(k.id, k.name), k.id)} />
+          {topKinks.some((k) => directionalCompareLabel(k.id, k.name).toLocaleLowerCase().includes(suggestionSearch.trim().toLocaleLowerCase())) && (
+            <section className="mb-5" aria-label="Meest gebruikt">
+              <h3 className="ks-modal-section-title mb-3" style={{ color: "var(--accent2)" }}>Meest gebruikt</h3>
+              <div className="grid gap-1">
+                {topKinks.filter((k) => directionalCompareLabel(k.id, k.name).toLocaleLowerCase().includes(suggestionSearch.trim().toLocaleLowerCase())).map((k, index) => (
+                  <KinkChip key={k.id} name={directionalCompareLabel(k.id, k.name)} added={addedKinkIds.has(k.id)} color="var(--accent2)" featured={index === 0} onAdd={() => addFromKink(directionalCompareLabel(k.id, k.name), k.id)} />
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
-          {mutualKinks.length > 0 && (
-            <div className="mb-5">
-              <p className="text-sm mb-3" style={{ fontFamily: "var(--font-display, Georgia, serif)", fontStyle: "italic", fontWeight: 400, color: "var(--yes)" }}>Wederzijds</p>
-              <div className="flex flex-wrap gap-2">
-                {mutualKinks.map((k) => (
+          {mutualKinks.some((k) => directionalCompareLabel(k.id, k.name).toLocaleLowerCase().includes(suggestionSearch.trim().toLocaleLowerCase())) && (
+            <section className="mb-5" aria-label="Wederzijds">
+              <h3 className="ks-modal-section-title mb-3" style={{ color: "var(--yes)" }}>Wederzijds</h3>
+              <div className="grid gap-1">
+                {mutualKinks.filter((k) => directionalCompareLabel(k.id, k.name).toLocaleLowerCase().includes(suggestionSearch.trim().toLocaleLowerCase())).map((k) => (
                   <KinkChip key={k.id} name={directionalCompareLabel(k.id, k.name)} added={addedKinkIds.has(k.id)} color="var(--yes)" onAdd={() => addFromKink(directionalCompareLabel(k.id, k.name), k.id)} />
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
-          {spanningKinks.length > 0 && (
-            <div>
-              <p className="text-sm mb-3" style={{ fontFamily: "var(--font-display, Georgia, serif)", fontStyle: "italic", fontWeight: 400, color: "var(--no)" }}>Spanning</p>
-              <div className="flex flex-wrap gap-2">
-                {spanningKinks.map((k) => (
+          {spanningKinks.some((k) => directionalCompareLabel(k.id, k.name).toLocaleLowerCase().includes(suggestionSearch.trim().toLocaleLowerCase())) && (
+            <section className="mb-5" aria-label="Spanning">
+              <h3 className="ks-modal-section-title mb-3" style={{ color: "var(--no)" }}>Spanning</h3>
+              <div className="grid gap-1">
+                {spanningKinks.filter((k) => directionalCompareLabel(k.id, k.name).toLocaleLowerCase().includes(suggestionSearch.trim().toLocaleLowerCase())).map((k) => (
                   <KinkChip key={k.id} name={directionalCompareLabel(k.id, k.name)} added={addedKinkIds.has(k.id)} color="var(--no)" onAdd={() => addFromKink(directionalCompareLabel(k.id, k.name), k.id)} />
                 ))}
               </div>
-            </div>
+            </section>
+          )}
+          {suggestionSearch.trim() && ![...topKinks, ...mutualKinks, ...spanningKinks].some(
+            (k) => directionalCompareLabel(k.id, k.name).toLocaleLowerCase().includes(suggestionSearch.trim().toLocaleLowerCase()),
+          ) && (
+            <p className="py-5 text-center text-sm" style={{ color: "var(--text2)" }}>
+              Geen suggesties gevonden. Je kunt zelf een item toevoegen in je setlist.
+            </p>
           )}
         </div>
       </Sheet>

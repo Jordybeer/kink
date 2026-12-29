@@ -32,7 +32,7 @@ const LONG_TITLE_PROFILE = profileWithOnlyQuestion("pw-long-title-007", "Long ti
 
 async function stableControlGeometry(page: import("@playwright/test").Page) {
   const card = page.locator('[data-tour="kink-card"]');
-  const names = [/Heel graag/i, /^Ja/, /Misschien/, /Voor hen/, /Harde grens/, /Eerst vragen/, /Eerste keer/, /Later/];
+  const names = [/Heel graag/i, /^Ja/, /Misschien/, /Voor hen/, /Harde grens/, /^Privé$/, /^Nieuwsgierig$/, /Later/];
   return Promise.all(names.map(async (name) => {
     const box = await card.getByRole("button", { name }).boundingBox();
     expect(box).not.toBeNull();
@@ -67,6 +67,29 @@ test("questionnaire focus hands off to the dedicated questions route", async ({ 
   await expect(page.getByRole("group", { name: "Status kiezen" })).toBeVisible();
 });
 
+for (const [answer, nextTitle] of [
+  ["Heel graag", "Titles & forms of address"],
+  ["Harde grens", "Physical aftercare (cuddling, blankets)"],
+  ["Later", "Physical aftercare (cuddling, blankets)"],
+] as const) {
+  test(`a fresh Dynamic round branches after ${answer}`, async ({ page }) => {
+    const profile = { ...PROFILE_ALEX, entries: {}, customKinks: [] };
+    await seedAndGo(page, `/profile/${profile.id}/questions`, [profile]);
+    const title = page.getByTestId("question-title");
+    await expect(title).toHaveText("D/s dynamic");
+    await page.getByRole("button", { name: new RegExp(answer) }).click();
+    await expect(title).toHaveText(nextTitle);
+    await expect(page.getByRole("group", { name: "Status kiezen" }).getByRole("button", { pressed: true })).toHaveCount(0);
+
+    if (answer === "Heel graag") {
+      await page.getByRole("button", { name: /^Ja\b/ }).click();
+      await expect(title).toHaveText("Physical aftercare (cuddling, blankets)");
+      await page.getByRole("button", { name: /^Ja\b/ }).click();
+      await expect(title).toHaveText("Shared cleanup / shower");
+    }
+  });
+}
+
 test("questions route locks the document while sheets keep their own scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedAndGo(page, `/profile/${CUCKOLDING_PROFILE.id}/questions`, [CUCKOLDING_PROFILE]);
@@ -97,10 +120,15 @@ test("questions route locks the document while sheets keep their own scroll", as
   await card.getByRole("button", { name: /Info & uitleg/ }).click();
   const dialog = page.getByRole("dialog", { name: "Info en uitleg bij Cuckolding" });
   await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute("data-sheet-variant", "surface");
+  const dialogBox = await dialog.boundingBox();
+  expect(dialogBox).not.toBeNull();
+  expect(dialogBox!.height).toBeLessThan(650);
+  await expect(dialog.getByTestId("question-detail-essence")).toBeVisible();
   await expect(dialog).toHaveCSS("touch-action", "auto");
-  const sheetContent = dialog.locator(":scope > div").first();
+  const sheetContent = dialog.getByTestId("sheet-scroll-body");
   await expect(sheetContent).toHaveCSS("overflow-y", "auto");
-  await dialog.getByRole("button", { name: "Sluit" }).click();
+  await dialog.getByRole("button", { name: "Info & uitleg sluiten" }).click();
 
   await page.getByRole("link", { name: "Terug" }).click();
   await expect(page).toHaveURL(new RegExp(`/profile\\?id=${CUCKOLDING_PROFILE.id}$`));
@@ -206,8 +234,8 @@ test("questionnaire keeps repeated controls geometrically fixed across dynamic c
   const essenceBefore = await card.getByTestId("question-essence").boundingBox();
   expect(cardBefore).not.toBeNull();
   expect(essenceBefore).not.toBeNull();
-  expect(essenceBefore!.height).toBeGreaterThanOrEqual(59);
-  expect(essenceBefore!.height).toBeLessThanOrEqual(61);
+  const lastAnswer = card.getByRole("button", { name: /Harde grens/ });
+  await expect(lastAnswer).toBeInViewport();
 
   await card.getByRole("button", { name: /Heel graag/i }).click();
   await expect(title).not.toHaveText(firstTitle);
@@ -249,7 +277,7 @@ test("cuckolding keeps the exact visible essence when depth opens", async ({ pag
   await expect(dialog.getByTestId("question-detail-essence")).toHaveText(CUCKOLDING_ESSENCE);
   await expect(dialog).toContainText("De specifieke cuckolding-dynamiek wordt daarbij expliciet benoemd.");
   await expect(dialog).toContainText("Cuckolding / hotwifing");
-  await dialog.getByRole("button", { name: "Sluit" }).click();
+  await dialog.getByRole("button", { name: "Info & uitleg sluiten" }).click();
   await expect(dialog).toBeHidden();
   await expect(card.getByRole("heading", { name: "Cuckolding" })).toBeVisible();
   expectSameGeometry(before, await stableControlGeometry(page));
@@ -272,7 +300,7 @@ test("category explainer teaches context without changing answers", async ({ pag
   const dialog = page.getByRole("dialog", { name: /Over / });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("vult niets voor je in");
-  await dialog.getByRole("button", { name: "Begrepen" }).click();
+  await dialog.getByRole("button", { name: "Group Play sluiten" }).click();
   expectSameGeometry(before, await stableControlGeometry(page));
 });
 
@@ -303,22 +331,33 @@ test("answer hints share one right edge and selection never steals their space",
   expectSameGeometry(beforeGeometry, await stableControlGeometry(page));
 });
 
-test("agreements keep breathing room around their inline optional label", async ({ page }) => {
+test("optional agreements stay reachable, summarise both choices and reset for the next question", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await seedAndGo(page, `/profile/${CUCKOLDING_PROFILE.id}/questions`, [CUCKOLDING_PROFILE]);
+  await seedAndGo(page, `/profile/${SELECTION_PROFILE.id}/questions`, [SELECTION_PROFILE]);
   const card = page.locator('[data-tour="kink-card"]');
-  const section = card.getByTestId("question-agreements");
-  const label = card.getByTestId("question-agreements-label");
-  const firstButton = card.getByRole("button", { name: "Eerst vragen" });
-  await expect(label).toHaveText("Afspraken · optioneel");
+  const summary = card.getByTestId("question-agreements-label");
+  const first = card.getByRole("button", { name: "Eerst vragen" });
+  const experience = card.getByRole("button", { name: "Eerste keer" });
+  const title = await card.getByTestId("question-title").innerText();
 
-  const sectionBox = await section.boundingBox();
-  const labelBox = await label.boundingBox();
-  const buttonBox = await firstButton.boundingBox();
-  expect(sectionBox && labelBox && buttonBox).toBeTruthy();
-  expect(labelBox!.y - sectionBox!.y).toBeGreaterThanOrEqual(8);
-  expect(buttonBox!.y - (labelBox!.y + labelBox!.height)).toBeGreaterThanOrEqual(6);
-  expect(sectionBox!.y + sectionBox!.height - (buttonBox!.y + buttonBox!.height)).toBeGreaterThanOrEqual(6);
+  await expect(summary).toContainText("Optioneel");
+  await expect(first).toBeHidden();
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await first.click();
+  await experience.click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(experience).toHaveAttribute("aria-pressed", "true");
+  await summary.click();
+  await expect(first).toBeHidden();
+  await expect(summary).toContainText("Eerst vragen · Eerste keer");
+  await page.reload();
+  await expect(summary).toContainText("Eerst vragen · Eerste keer");
+  await summary.click();
+  await card.getByRole("button", { name: /Heel graag/ }).click();
+  await expect(card.getByTestId("question-title")).not.toHaveText(title);
+  await expect(first).toBeHidden();
+  await expect(summary).toContainText("Optioneel");
 });
 
 test("flat question stage keeps all primary controls visible with unclipped copy", async ({ page }) => {
@@ -332,12 +371,10 @@ test("flat question stage keeps all primary controls visible with unclipped copy
   await expect(title).toBeVisible();
   await expect(essence).toBeVisible();
   await expect(card.getByTestId("question-info-disclosure")).toBeVisible();
-  const curious = card.getByRole("button", { name: "Markeer als nieuwsgierig" });
+  const curious = card.getByRole("button", { name: "Nieuwsgierig" });
   await expect(curious).toBeVisible();
-  await expect(card.getByRole("button", { name: "Antwoord privé maken" })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Eerst vragen" })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Eerste keer" })).toBeVisible();
-  await expect(card.getByTestId("question-agreements-label")).toHaveText("Afspraken · optioneel");
+  await expect(card.getByRole("button", { name: "Privé" })).toBeVisible();
+  await expect(card.getByTestId("question-agreements-label")).toContainText("Optioneel");
   await expect(card.getByTestId("question-progress")).toBeVisible();
   await expect(card.getByRole("group", { name: "Status kiezen" }).locator("button")).toHaveCount(5);
 
@@ -399,7 +436,7 @@ test("safety guidance keeps its essential stop signal visible before the sheet o
   const dialog = page.getByRole("dialog", { name: "Veiligheid bij Restricting a partner’s hearing" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText(SAFETY_COPY, { exact: true })).toBeVisible();
-  await dialog.getByRole("button", { name: "Sluit" }).click();
+  await dialog.getByRole("button", { name: "Veiligheid sluiten" }).click();
   await expect(dialog).toBeHidden();
 });
 
@@ -415,7 +452,7 @@ test("questionnaire help stays inside a short visual viewport", async ({ page })
     const box = await dialog.boundingBox();
     return box ? box.y + box.height : Number.POSITIVE_INFINITY;
   }).toBeLessThanOrEqual(visibleHeight + 1);
-  await dialog.getByTestId("sheet-scroll-body").getByRole("button", { name: "Sluit", exact: true }).click();
+  await dialog.getByRole("button", { name: "Wat betekenen deze keuzes? sluiten", exact: true }).click();
 });
 
 test("questionnaire modes live in the context menu", async ({ page }) => {
