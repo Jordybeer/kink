@@ -4,6 +4,17 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useHasHydrated, useStore } from "@/lib/store";
 
+// Only fixture-only journey routes are accessible without onboarding in Flow.
+// Real profile, contract, scene and intimacy routes retain their existing gate.
+const FLOW_FIXTURE_ROUTES = new Set([
+  "/hotter/journey", "/hotter/journey/self", "/hotter/journey/self/conversation", "/hotter/journey/self/discovery",
+  "/hotter/journey/connection", "/hotter/journey/connection/people", "/hotter/journey/connection/people/compare",
+  "/hotter/journey/connection/people/noor", "/hotter/journey/connection/people/noor-alt",
+  "/hotter/journey/connection/people/jules", "/hotter/journey/connection/people/jules-empty",
+  "/hotter/journey/together", "/hotter/journey/together/atelier", "/hotter/journey/together/atelier/agreements",
+  "/hotter/journey/together/atelier/scenes",
+]);
+
 const PUBLIC_ROUTES = ["/", "/about", "/security", "/offline"] as const;
 
 function isPublicRoute(pathname: string) {
@@ -17,7 +28,8 @@ export default function OnboardingRouteGate({ children }: { children: React.Reac
   const router = useRouter();
   const hasHydrated = useHasHydrated();
   const onboardingComplete = useStore((state) => state.onboardingComplete);
-  const requiresOnboarding = !isPublicRoute(pathname);
+  const flowFixture = process.env.NEXT_PUBLIC_FLOW_PREVIEW === "1" && FLOW_FIXTURE_ROUTES.has(pathname);
+  const requiresOnboarding = !isPublicRoute(pathname) && !flowFixture;
   const allowed = onboardingComplete || process.env.NEXT_PUBLIC_MOTION_PREVIEW === "1";
   const blocked = requiresOnboarding && hasHydrated && !allowed;
 

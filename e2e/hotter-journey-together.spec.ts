@@ -14,7 +14,7 @@ test("moment writer retains draft on failure, optional partner and explicit comp
   await page.getByText("Technische proef", { exact: true }).click();
   await page.getByLabel("Simuleer een bewaarfout").check();
   await page.getByRole("button", { name: "Bewaar moment" }).click();
-  await expect(page.getByRole("alert")).toContainText("Bewaartest mislukt");
+  await expect(page.locator(".atelier").getByRole("alert")).toContainText("Bewaartest mislukt");
   await expect(page.getByLabel("Jouw notitie")).toHaveValue("Een eigen gedachte.");
   await page.getByRole("button", { name: "Bewaar moment" }).click();
   await expect(page.getByText("Een eigen gedachte.", { exact: true })).toBeVisible();
@@ -42,6 +42,7 @@ test("cancel protects changes and a draft survives navigation inside the studio"
   await page.getByRole("button", { name: "Annuleren", exact: true }).click();
   await page.getByRole("button", { name: "Gooi wijzigingen weg" }).click();
   await expect(page.getByRole("heading", { name: "Wat komt" })).toBeVisible();
+  await expect(page.getByText("Niet weggooien zonder vraag.", {exact:true})).toHaveCount(0);
   expect(await page.locator(".journey-world").evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
 });
 
@@ -59,5 +60,5 @@ test("agreement examples do not sign; scene completion and aftercare are distinc
   await page.getByRole("button", { name: "Goed, maar…" }).click();
   await page.getByLabel("Onthouden voor volgende keer").fill("Meer tijd nemen.");
   await page.getByRole("button", { name: "Bewaar nazorg" }).click();
-  await expect(page.getByText("Meer tijd nemen.", { exact: true })).toBeVisible();
+  await expect(page.locator(".atelier-care-readback").getByText("Meer tijd nemen.", { exact: true })).toBeVisible();
 });

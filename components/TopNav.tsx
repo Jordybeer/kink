@@ -105,7 +105,7 @@ export default function TopNav() {
     };
   }, [homeMastheadVisible]);
 
-  if (path === "/" && process.env.NEXT_PUBLIC_FLOW_PREVIEW === "1") return null;
+  if (process.env.NEXT_PUBLIC_FLOW_PREVIEW === "1" && (path === "/" || path === "/hotter/journey")) return null;
   if (path === "/scene") return null;
   if (hydrated && path === "/" && onboardingVisible) return null;
 

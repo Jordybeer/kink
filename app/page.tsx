@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { redirect, useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Camera, Sparkle, UploadSimple, UserPlus, X } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -37,7 +37,6 @@ import { EncryptedExportSheet, EncryptedImportSheet } from "@/components/sheets/
 import { backupFileSizeAllowed } from "@/lib/importLimits";
 import { experienceLevelLabel } from "@/lib/roles";
 import Sheet from "@/components/Sheet";
-import FlowRoot from "./_flow/FlowRoot";
 
 const QRScanner = dynamic(() => import("@/components/QRScanner"), { ssr: false });
 
@@ -922,7 +921,7 @@ function HomeHelpLinks() {
 }
 
 export default function Home() {
-  if (process.env.NEXT_PUBLIC_FLOW_PREVIEW === "1") return <FlowRoot />;
+  if (process.env.NEXT_PUBLIC_FLOW_PREVIEW === "1") redirect("/hotter/journey");
   return (
     <Suspense fallback={null}>
       <HomeContent />

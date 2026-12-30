@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowsClockwise, SlidersHorizontal, CaretDown } from "@phosphor-icons/react";
 import PageShell from "@/components/PageShell";
 import Sheet from "@/components/Sheet";
+import { useTheme } from "@/components/ThemeProvider";
 import { useTopNavActions, type TopNavAction } from "@/components/nav/TopNavContext";
 import type { QuestionId, Status } from "./fixtures";
 import type { ConversationSession } from "./conversationSession";
@@ -31,7 +32,7 @@ export function topicDrafts() {
 
 const EMPTY: Answer = { status: null, private: false, curious: false };
 type JourneyContext = {
-  world: World; theme: Theme; material: Material;
+  world: World; theme: Theme; material: Material; discoverySettings: boolean;
   index: number; setIndex: (i: number) => void;
   answers: Partial<Record<QuestionId, Answer>>;
   updateAnswer: (id: QuestionId, patch: Partial<Answer>) => void;
@@ -59,6 +60,7 @@ const ROUTES = [
   { path: "/hotter/journey/together/atelier", label: "Samen" },
 ] as const;
 const NO_ACTIONS: TopNavAction[] = [];
+const FLOW = process.env.NEXT_PUBLIC_FLOW_PREVIEW === "1";
 
 function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void }) {
   return <div className="journey-choice" role="group" aria-label={label}>
@@ -69,7 +71,10 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
 export default function JourneyProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [world, setWorld] = useState<World>("botanical");
-  const [theme, setTheme] = useState<Theme>("light");
+  const [studioTheme, setStudioTheme] = useState<Theme>("light");
+  const appTheme = useTheme();
+  const theme = FLOW ? appTheme.resolvedTheme : studioTheme;
+  const setTheme = FLOW ? appTheme.setPreference : setStudioTheme;
   const [material, setMaterial] = useState<Material>("dynamic");
   const [answerLayout, setAnswerLayout] = useState<AnswerLayout>("cards");
   const [index, setIndex] = useState(0);
@@ -87,9 +92,13 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
   const isIndex = pathname === "/hotter/journey";
   const isStudy = ["/hotter/journey/self", "/hotter/journey/connection", "/hotter/journey/together"].includes(pathname);
   const surface = isIndex ? "studio" : isStudy ? "study" : "experience";
+  // Reuse the original 9acd0ef composition in the flagship Flow journey; the
+  // later experimental Discovery keeps its own reading geometry.
+  const originalFrame = FLOW && !isDiscovery;
   const labRef = useRef<HTMLDetailsElement>(null);
   const [discoverySettings,setDiscoverySettings] = useState(false);
-  const actions = useMemo<TopNavAction[]>(() => surface === "experience" ? [{
+  const [discoveryResetVersion, setDiscoveryResetVersion] = useState(0);
+  const actions = useMemo<TopNavAction[]>(() => surface === "experience" && !originalFrame ? [{
     id: "journey-preview-settings",
     label: "Proefinstellingen",
     icon: <SlidersHorizontal size={20} aria-hidden="true" />,
@@ -101,8 +110,8 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
       details.querySelector("summary")?.focus({ preventScroll: true });
       details.scrollIntoView({ block: "start", behavior: "instant" });
     },
-  }] : NO_ACTIONS, [surface,isDiscovery]);
-  const title = isIndex ? "Ontdekkingsstudio" : onSelf ? "Ontdek jezelf · Proef" :
+  }] : NO_ACTIONS, [surface,isDiscovery,originalFrame]);
+  const title = originalFrame || isIndex ? "Ontdekkingsstudio" : onSelf ? "Ontdek jezelf · Proef" :
     pathname.startsWith("/hotter/journey/connection") ? "Ontdek elkaar · Proef" : "Creëer samen · Proef";
   const backHref = isIndex ? "/hotter" :
     pathname.startsWith("/hotter/journey/connection/people/") ? ROUTES[1].path :
@@ -132,26 +141,27 @@ export default function JourneyProvider({ children }: { children: ReactNode }) {
               {onSelf && !isDiscovery && <Choice<Material> label="Materiaal" value={material} onChange={setMaterial} options={[{value:"recessed",label:"Ingedrukt"},{value:"raised",label:"Verheven"},{value:"dynamic",label:"Dynamisch"}]} />}
             </div>
           </details>
-          {!isDiscovery && <nav className="journey-nav" aria-label="Ervaringen">
+          {!isDiscovery && !(FLOW && isIndex) && <nav className="journey-nav" aria-label="Ervaringen">
             {ROUTES.map(route => <Link key={route.path} href={route.path} aria-current={pathname === route.path || (route.label === "Jezelf" && onSelf) || (route.label === "Elkaar" && pathname.startsWith("/hotter/journey/connection")) || (route.label === "Samen" && pathname.startsWith("/hotter/journey/together")) ? "page" : undefined}>{route.label}</Link>)}
           </nav>}
         </header>
   );
-  return <Context.Provider value={{ world, theme, material, index, setIndex, answers, updateAnswer, discussed, setDiscussed, note, setNote, remembered, setRemembered, resetVersion, conversation, setConversation, relationship, setRelationship, identityOrigin, together, setTogether }}>
-    <PageShell width="5xl" flush={!isIndex} className={isIndex ? "journey-page" : "journey-page journey-page--open"}>
-      <div className="journey-world" data-journey-surface={surface} data-discovery={isDiscovery?"true":undefined} data-preview-theme={theme} data-world={isDiscovery?"control":world} data-material={material} data-answer-layout={answerLayout}>
-        {surface !== "experience" && lab}
+  return <Context.Provider value={{ world, theme, material, discoverySettings, index, setIndex, answers, updateAnswer, discussed, setDiscussed, note, setNote, remembered, setRemembered, resetVersion, conversation, setConversation, relationship, setRelationship, identityOrigin, together, setTogether }}>
+    <PageShell width="5xl" flush={!isIndex && !originalFrame} className={isIndex || originalFrame ? "journey-page" : "journey-page journey-page--open"}>
+      <div className="journey-world" data-journey-surface={surface} data-flow-journey={FLOW ? "true" : undefined} data-discovery={isDiscovery?"true":undefined} data-preview-theme={theme} data-world={isDiscovery?"control":world} data-material={material} data-answer-layout={answerLayout}>
+        {(surface !== "experience" || originalFrame) && lab}
 
-        <div key={resetVersion} className="journey-content">{children}</div>
-        {surface === "experience" && !isDiscovery && lab}
+        <div key={isDiscovery ? `discovery:${resetVersion}:${discoveryResetVersion}` : `journey:${resetVersion}`} className="journey-content">{children}</div>
+        {surface === "experience" && !isDiscovery && !originalFrame && lab}
+        {isDiscovery && FLOW && <nav className="journey-nav journey-discovery-nav" aria-label="Ervaringen">{ROUTES.map(route => <Link key={route.path} href={route.path} aria-current={route.label === "Jezelf" ? "page" : undefined}>{route.label}</Link>)}</nav>}
         {isDiscovery && <Sheet open={discoverySettings} onClose={()=>setDiscoverySettings(false)} title="Proefinstellingen" variant="surface" contentSized scrollable previewTheme={theme}>
           <div className="space-y-3 pb-5"><Choice<Theme> label="Thema" value={theme} onChange={setTheme} options={[{value:"light",label:"Licht"},{value:"dark",label:"Donker"}]} />
-          <button type="button" className="min-h-11 w-full text-sm" onClick={()=>{setDiscoverySettings(false);reset();}}>Opnieuw beginnen</button>
-          <Link className="flex min-h-11 items-center text-sm" href="/hotter/journey/self/conversation" onClick={()=>setDiscoverySettings(false)}>Vorige Botanical-versie</Link></div>
+          <button type="button" className="min-h-11 w-full text-sm" onClick={()=>{setDiscoverySettings(false);setDiscoveryResetVersion(v=>v+1);}}>Opnieuw beginnen</button>
+          <Link className="flex min-h-11 items-center text-sm" href="/hotter/journey/self/conversation" onClick={()=>setDiscoverySettings(false)}>Terug naar Ontdek jezelf</Link></div>
         </Sheet>}
-        {!isDiscovery && <footer className="journey-footer">
+        {(!isDiscovery || FLOW) && <footer className="journey-footer">
           <p>Fictieve gegevens. Keuzes blijven in dit bezoek; voorbeeldprofielen staan los van je eigen gegevens.</p>
-          <div><button type="button" onClick={reset}><ArrowsClockwise size={16} aria-hidden="true" /> Opnieuw proberen</button><Link className="journey-home" href="/hotter/journey">Studio-overzicht</Link><Link href="/hotter">Materialenstudio</Link><Link href="/hot">Bewegingsstudio</Link></div>
+          <div><button type="button" onClick={isDiscovery ? ()=>setDiscoveryResetVersion(v=>v+1) : reset}><ArrowsClockwise size={16} aria-hidden="true" /> Opnieuw proberen</button><Link className="journey-home" href="/hotter/journey">Studio-overzicht</Link>{FLOW ? (!isDiscovery && <Link href="/hotter/journey/self/discovery">Nieuwe ontdekkingsproef</Link>) : <><Link href="/hotter">Materialenstudio</Link><Link href="/hot">Bewegingsstudio</Link></>}</div>
         </footer>}
       </div>
     </PageShell>

@@ -1,0 +1,44 @@
+/* The original edition, continued beyond the edge of its reading folio.
+   These overrides have no effect outside the isolated Flow preview. */
+html:has(.journey-world[data-flow-journey][data-world="botanical"][data-preview-theme="light"]) {
+  --flow-outer-bg: #e9e1d4;
+  --flow-outer-ink: #2e202a;
+  --flow-outer-muted: #5b414f;
+}
+html:has(.journey-world[data-flow-journey][data-world="botanical"][data-preview-theme="dark"]) {
+  --flow-outer-bg: #251a29;
+  --flow-outer-ink: #f5eaf0;
+  --flow-outer-muted: #d3b9c9;
+}
+html:has(.journey-world[data-flow-journey][data-world="velvet"][data-preview-theme="light"]) {
+  --flow-outer-bg: #d4becb;
+  --flow-outer-ink: #321b2c;
+  --flow-outer-muted: #57364b;
+}
+html:has(.journey-world[data-flow-journey][data-world="velvet"][data-preview-theme="dark"]) {
+  --flow-outer-bg: #2c1729;
+  --flow-outer-ink: #fff0ef;
+  --flow-outer-muted: #e0bdd2;
+}
+html:has(.journey-world[data-flow-journey]:not([data-world="control"])),
+body:has(.journey-world[data-flow-journey]:not([data-world="control"])) { background-color: var(--flow-outer-bg); }
+body:has(.journey-world[data-flow-journey]:not([data-world="control"])) .ks-ambient-glow { display:none; }
+body:has(.journey-world[data-flow-journey]:not([data-world="control"])) header:has(> nav[data-top-nav-variant="content"]) {
+  --bg: var(--flow-outer-bg);
+  --text: var(--flow-outer-ink);
+  --text2: var(--flow-outer-muted);
+  background: var(--flow-outer-bg);
+}
+.journey-world[data-flow-journey][data-journey-surface="studio"] .journey-labline { display:flex; }
+@media (max-width:639px) {
+  .journey-world[data-flow-journey]:not([data-world="control"]) .journey-index-intro {
+    padding-inline: 1.15rem;
+    background-size: 27% auto;
+    background-position: right bottom 1rem;
+  }
+  .journey-world[data-flow-journey] .journey-index-intro h1 {
+    font-size:clamp(1.75rem,8vw,2.6rem);
+    hyphens:auto;
+  }
+  .journey-world[data-flow-journey]:not([data-world="control"]) .journey-index-intro p { max-width:70%; }
+}
