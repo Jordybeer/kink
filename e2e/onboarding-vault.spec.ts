@@ -9,11 +9,7 @@ async function reachVault(page: Page) {
 
   await finishWelcome(page);
   await page.getByRole("button", { name: "Ik ben 18+", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /hoe klinkt dit voor jou/i })).toBeVisible();
-  await page.getByRole("button", { name: /kom maar door/i }).click();
-  await expect(page.getByRole("heading", { name: /leg jullie kaarten op tafel/i })).toBeVisible();
-  await page.getByRole("button", { name: /^verder/i }).click();
-  await expect(page.getByRole("heading", { name: /niet voor iedere pottenkijker/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Een PIN erop?" })).toBeVisible();
   await page.getByRole("button", { name: "Niet nu", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: /genoeg voorspel/i })).toBeVisible();

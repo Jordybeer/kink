@@ -4,7 +4,7 @@ import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, useMotionValue, type MotionStyle } from 'framer-motion';
 import { ArrowRight, Fingerprint, Heart, LockKey, Sparkle, StarFour } from '@phosphor-icons/react';
 import Wordmark from '@/components/Wordmark';
-import { STATUS_LABEL, STATUS_VAR } from '@/lib/statusLabels';
+import { STATUS_LABEL, STATUS_ORDER, STATUS_VAR } from '@/lib/statusLabels';
 import { useMotionSafe } from '@/lib/motion';
 import styles from './WelcomeCarousel.module.css';
 
@@ -26,8 +26,8 @@ function Choices() {
   return <>
     <Layer speed={0.85} tilt={-7} className={styles.paper}>
       <Heart weight="duotone" size="1.6em" />
-      {(['yes', 'maybe', 'hard_no'] as const).map(status => (
-        <div key={status} className="flex items-center gap-[.75em]">
+      {STATUS_ORDER.map((status, index) => (
+        <div key={status} style={{ '--order': index } as CSSProperties} className="flex items-center gap-[.75em]">
           <span className="size-[.65em] rounded-full" style={{ background: STATUS_VAR[status] }} />
           {STATUS_LABEL[status]}
         </div>
@@ -47,33 +47,51 @@ function Privacy() {
   </>;
 }
 
-function Conversation() {
+function Comparison() {
   return <>
-    <Layer speed={0.8} tilt={-7} className={styles.question}>En jij?</Layer>
-    <Layer speed={1.2} tilt={5} className={styles.reply}>
-      {[24, 50, 80, 46, 68, 100, 54, 35, 60, 32, 18].map((height, i) => (
-        <span key={i} style={{ height: height + '%', '--delay': i * 0.035 } as CSSProperties} />
-      ))}
+    <Layer speed={0.55} tilt={-8} className={styles.give}>
+      <strong>Jij</strong>
+      <span>Massage geven</span>
+      <b>{STATUS_LABEL.yes}</b>
+    </Layer>
+    <Layer speed={1.35} tilt={7} className={styles.receive}>
+      <strong>De ander</strong>
+      <span>Massage krijgen</span>
+      <b>{STATUS_LABEL.willing}</b>
+    </Layer>
+    <Layer speed={1} className={styles.overlap}>
+      <Heart weight="fill" size="1.25em" />
     </Layer>
   </>;
 }
 
 const slides = [
-  { title: 'Waar sta jij voor open?', body: 'Geef in je eigen profiel aan wat je graag wilt, waar je over twijfelt en waar je grens ligt.', Art: Choices, tint: 'var(--accent)' },
-  { title: 'Eerst voor jezelf.', body: 'Je antwoorden blijven op dit toestel. Je kunt ze afschermen met een PIN en zelf kiezen wat je deelt.', Art: Privacy, tint: 'var(--accent2)' },
-  { title: 'Praat er samen over.', body: 'Vergelijk jullie profielen en bespreek wat voor jullie allebei goed voelt. Een match is geen toestemming.', Art: Conversation, tint: 'var(--maybe)' },
+  {
+    title: 'Waar verlang jij naar?',
+    body: 'Wat je graag doet. Wat je misschien wilt proberen. Wat je voor de ander zou doen. En waar je grens ligt.',
+    Art: Choices, tint: 'var(--accent)',
+  },
+  {
+    title: 'Leg jullie kaarten op tafel.',
+    body: 'Vul elk je eigen profiel in. Vergelijk jullie antwoorden. Waar vinden jullie elkaar? Wat wil je nog vragen?',
+    Art: Comparison, tint: 'var(--maybe)',
+  },
+  {
+    title: 'Niet voor iedere pottenkijker.',
+    body: 'Je antwoorden blijven op dit toestel, zonder account. Jij kiest wat je deelt, wanneer en met wie.',
+    Art: Privacy, tint: 'var(--accent2)',
+  },
 ];
 
 const last = slides.length - 1;
 
 export default function WelcomeCarousel({ onStart, onRestore }: {
-  onStart: (shortTour: boolean) => void;
+  onStart: () => void;
   onRestore?: () => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
   const position = useMotionValue(0);
   const [page, setPage] = useState(0);
-  const [skipped, setSkipped] = useState(false);
   const { reduced, tap } = useMotionSafe();
 
   function go(index: number) {
@@ -100,7 +118,7 @@ export default function WelcomeCarousel({ onStart, onRestore }: {
           <button type="button" className="focus-ring min-h-11 px-2 text-sm font-semibold"
             aria-label="Sla de introductie over" disabled={page === last}
             style={{ opacity: 'clamp(0, (2 - var(--page)) * 2, 1)' }}
-            onClick={() => { setSkipped(true); go(last); }}>Overslaan</button>
+            onClick={() => go(last)}>Overslaan</button>
         </header>
 
         <div className="relative grid grid-rows-[1fr_auto] overflow-clip">
@@ -116,6 +134,8 @@ export default function WelcomeCarousel({ onStart, onRestore }: {
             {slides.map(({ title, body }, i) => (
               <div key={title} aria-hidden={page !== i} className={styles.copy} style={{ '--i': i } as CSSProperties}>
                 <h1 className="serif-safe">{title}</h1>
+                {i === 0 && <span className="sr-only">{STATUS_ORDER.map(status => STATUS_LABEL[status]).join(', ')}</span>}
+                {i === 1 && <span className="sr-only">Bijvoorbeeld, jij geeft graag een massage en de ander krijgt er graag een.</span>}
                 <p className="mx-auto mt-3 max-w-[22rem] leading-6">{body}</p>
               </div>
             ))}
@@ -127,10 +147,7 @@ export default function WelcomeCarousel({ onStart, onRestore }: {
               const offset = Math.min(last, Math.max(0, node.scrollLeft / node.clientWidth));
               position.set(reduced ? Math.round(offset) : offset);
               const settled = Math.round(offset);
-              if (Math.abs(offset - settled) < 0.005) {
-                if (page === last && settled !== last) setSkipped(false);
-                setPage(settled);
-              }
+              if (Math.abs(offset - settled) < 0.005) setPage(settled);
             }}>
             {slides.map(({ title }) => <div key={title} className="w-full shrink-0 snap-start" />)}
           </div>
@@ -140,7 +157,7 @@ export default function WelcomeCarousel({ onStart, onRestore }: {
           <div className="mb-2 flex" role="group" aria-label="Introductie">
             {slides.map(({ title }, i) => (
               <button type="button" key={title} aria-label={`Dia ${i + 1} van ${slides.length}`}
-                aria-current={page === i ? 'step' : undefined} onClick={() => { setSkipped(false); go(i); }}
+                aria-current={page === i ? 'step' : undefined} onClick={() => go(i)}
                 className="focus-ring grid size-11 place-items-center">
                 <span className={styles.dot} style={{ '--i': i } as CSSProperties} />
               </button>
@@ -148,7 +165,7 @@ export default function WelcomeCarousel({ onStart, onRestore }: {
           </div>
           <motion.button type="button" whileTap={tap} className={`focus-ring ${styles.primary}`}
             aria-label={page === last ? 'Aan de slag' : page === 0 ? 'Begin' : 'Volgende'}
-            onClick={() => page === last ? onStart(skipped) : go(page + 1)}>
+            onClick={() => page === last ? onStart() : go(page + 1)}>
             <span>{page === 0 ? 'Begin' : 'Volgende'} <ArrowRight aria-hidden="true" /></span>
             <span>Aan de slag <ArrowRight aria-hidden="true" /></span>
           </motion.button>

@@ -1,4 +1,3 @@
-import { finishWelcome } from "./welcome";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 async function expectInsideVisualViewport(locator: Locator) {
@@ -45,34 +44,32 @@ test("onboarding stays usable inside the browser viewport", async ({ page }, tes
   await expectInsideVisualViewport(dialog);
   await expectCleanCopy(dialog);
 
-  await finishWelcome(page);
+  await page.getByRole("button", { name: "Begin", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /leg jullie kaarten op tafel/i })).toBeVisible();
+  await expectCleanCopy(dialog);
+  await expectInsideVisualViewport(page.getByRole("button", { name: "Volgende" }));
+  await expectNoHorizontalOverflow(page);
+  await capture(page, testInfo.project.name, "together");
+  await page.getByRole("button", { name: "Volgende" }).click();
+  await expect(page.getByRole("heading", { name: /niet voor iedere pottenkijker/i })).toBeVisible();
+  await expectCleanCopy(dialog);
+  await capture(page, testInfo.project.name, "privacy");
+  await page.getByRole("button", { name: "Aan de slag" }).click();
   await expect(page.getByRole("heading", { name: "18+?" })).toBeVisible();
   await expectCleanCopy(dialog);
 
   await page.getByRole("button", { name: /18\+/i }).click();
-  await expect(page.getByRole("heading", { name: /hoe klinkt dit voor jou/i })).toBeVisible();
-  await expectCleanCopy(dialog);
-
-  await page.getByRole("button", { name: /kom maar door/i }).click();
-  await expect(page.getByRole("heading", { name: /leg jullie kaarten op tafel/i })).toBeVisible();
-  await expectCleanCopy(dialog);
-
-  await expectInsideVisualViewport(page.getByRole("button", { name: /^verder/i }));
-  await expectNoHorizontalOverflow(page);
-  await capture(page, testInfo.project.name, "together");
-  await page.getByRole("button", { name: /^verder/i }).click();
-
-  await expect(page.getByRole("heading", { name: /niet voor iedere pottenkijker/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Een PIN erop?" })).toBeVisible();
   await expectCleanCopy(dialog);
   await expectInsideVisualViewport(page.getByRole("button", { name: "PIN instellen" }));
   await expectInsideVisualViewport(page.getByRole("button", { name: "Niet nu" }));
   await expectNoHorizontalOverflow(page);
-  await capture(page, testInfo.project.name, "privacy");
+  await capture(page, testInfo.project.name, "pin");
   await page.getByRole("button", { name: "Niet nu" }).click();
 
   await expect(page.getByRole("heading", { name: /genoeg voorspel/i })).toBeVisible();
   await expectCleanCopy(dialog);
-  const finish = page.getByRole("button", { name: /naar kinksync/i });
+  const finish = page.getByTestId("onboarding-turn-dial");
   await expectInsideVisualViewport(finish);
   await expectNoHorizontalOverflow(page);
   await capture(page, testInfo.project.name, "finale");

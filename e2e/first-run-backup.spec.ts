@@ -9,10 +9,8 @@ async function openRestore(page: Page) {
   await page.getByRole("button", { name: "Back-up herstellen", exact: true }).click();
   await expect(page.getByRole("heading", { name: "18+?" })).toBeVisible();
   await expect(page.getByLabel("Kies een backupbestand")).toHaveCount(0);
+  await expect(page.getByText(/een match is nooit automatisch toestemming/i)).toBeVisible();
   await page.getByRole("button", { name: "Ik ben 18+", exact: true }).click();
-  await expect(page.getByText(/een match is nooit automatisch consent/i)).toBeVisible();
-  await expect(page.getByLabel("Kies een backupbestand")).toHaveCount(0);
-  await page.getByRole("button", { name: "Verder naar mijn back-up" }).click();
   await expect(page.getByRole("heading", { name: "Je eigen plek terug" })).toBeFocused();
 }
 for (const encrypted of [false, true]) {
@@ -77,7 +75,7 @@ test("underage choice cannot reach first-run recovery", async ({ page }) => {
   await page.getByRole("button", { name: "Back-up herstellen", exact: true }).click();
   await page.getByRole("button", { name: "Ik ben jonger", exact: true }).click();
   await expect(page.getByLabel("Kies een backupbestand")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Verder naar mijn back-up" })).toHaveCount(0);
+  await expect(page.getByText(/kom terug als je 18 bent/i)).toBeVisible();
   expect((await state(page)).onboardingComplete).toBe(false);
 });
 

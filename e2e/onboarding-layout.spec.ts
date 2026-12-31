@@ -57,11 +57,17 @@ test("welcome follows scrolling and keeps setup gated on a compact screen", asyn
   const track = page.getByTestId("welcome-track");
   const dot = (step: number) => page.getByRole("button", { name: `Dia ${step} van 3` });
   await expect(dot(1)).toHaveAttribute("aria-current", "step");
+  await expect(page.getByRole("heading", { name: "Waar verlang jij naar?" })).toBeVisible();
+  for (const label of ["Heel graag", "Ja", "Misschien", "Voor hen", "Harde grens"]) {
+    await expect(page.getByText(label, { exact: true }).first()).toBeInViewport();
+  }
   await track.evaluate(node => node.scrollLeft = node.clientWidth);
   await expect(dot(2)).toHaveAttribute("aria-current", "step");
-  await expect(page.getByRole("heading", { name: "Eerst voor jezelf." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Leg jullie kaarten op tafel." })).toBeVisible();
   await dot(3).click();
   await expect(dot(3)).toHaveAttribute("aria-current", "step");
+  await expect(page.getByRole("heading", { name: "Niet voor iedere pottenkijker." })).toBeVisible();
+  await expect(page.getByText(/je antwoorden blijven op dit toestel/i)).toBeInViewport();
   await expect(page.getByRole("button", { name: "Aan de slag" })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("heading", { name: "18+?" })).toHaveCount(0);
   await dot(1).click();

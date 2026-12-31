@@ -55,16 +55,7 @@ test("onboarding blijft bruikbaar van telefoon tot desktop", async ({ page }, te
   await expectWithinVisualViewport(page.getByRole("button", { name: "Ik ben 18+", exact: true }));
 
   await page.getByRole("button", { name: "Ik ben 18+", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /Hoe klinkt dit voor jou/i })).toBeVisible();
-  await expectWithinVisualViewport(page.getByRole("button", { name: /Kom maar door/i }));
-  await expectNoHorizontalOverflow(page);
-
-  await page.getByRole("button", { name: /Kom maar door/i }).click();
-  await expect(page.getByRole("heading", { name: /Leg jullie kaarten op tafel/i })).toBeVisible();
-  await expectWithinVisualViewport(page.getByRole("button", { name: "Verder", exact: true }));
-
-  await page.getByRole("button", { name: "Verder", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /Niet voor iedere pottenkijker/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Een PIN erop?" })).toBeVisible();
   await expectWithinVisualViewport(page.getByRole("button", { name: "Niet nu", exact: true }));
 
   await page.getByRole("button", { name: "Niet nu", exact: true }).click();
