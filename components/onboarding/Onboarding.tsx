@@ -14,7 +14,7 @@ import {
   UsersThree,
 } from '@phosphor-icons/react';
 import { useStore } from '@/lib/store';
-import Wordmark from '@/components/Wordmark';
+import WelcomeCarousel from './WelcomeCarousel';
 import TurnDial from '@/components/onboarding/TurnDial';
 import { hashPin } from '@/lib/crypto';
 import { isPlatformAuthenticatorAvailable, registerBiometric } from '@/lib/webauthn';
@@ -116,6 +116,15 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
     }
   }
 
+  if (step === 0) {
+    return (
+      <WelcomeCarousel
+        onStart={(shortTour) => { setSkipRequested(shortTour); advance(); }}
+        onRestore={onRestore && (() => { setRestoreRequested(true); setSkipRequested(true); advance(); })}
+      />
+    );
+  }
+
   const currentDigits = lockSub === 'pin1' ? pin1 : pin2;
   const barKey = step === 4 ? `4-${lockSub}` : String(step);
   const denseSlide = step === 3 || (step === 4 && lockSub === 'intro');
@@ -182,7 +191,6 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
                 className="mx-auto w-full max-w-sm"
               >
                 <motion.div variants={STAGGER_CHILDREN} initial="hidden" animate="show" className="w-full">
-                  {step === 0 && <Welcome />}
                   {step === 1 && <AgeGate />}
                   {step === 2 && <Discover />}
                   {step === 3 && <Together />}
@@ -217,24 +225,6 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
                     transition={t.fast}
                     className="mx-auto flex w-full max-w-sm flex-col gap-2.5"
                   >
-                    {step === 0 && (
-                      <>
-                        <Action primary onClick={advance}>Begin</Action>
-                        <Action onClick={() => { setSkipRequested(true); setStep(1); }} ariaLabel="Sla de introductie over">
-                          Sla intro over
-                        </Action>
-                        {onRestore && (
-                          <button
-                            type="button"
-                            onClick={() => { setRestoreRequested(true); setSkipRequested(true); setStep(1); }}
-                            className="focus-ring min-h-11 rounded-xl px-4 py-2 text-sm underline underline-offset-4"
-                            style={{ color: 'var(--text2)' }}
-                          >
-                            Back-up herstellen
-                          </button>
-                        )}
-                      </>
-                    )}
                     {step === 1 && (
                       <>
                         <Action primary onClick={passGate}>Ik ben 18+</Action>
@@ -364,22 +354,6 @@ function Title({ children, compact = false, stableTwoLines = false }: { children
         {children}
       </h2>
     </motion.div>
-  );
-}
-
-function Welcome() {
-  return (
-    <div className="relative pt-[clamp(3rem,8dvh,5.5rem)] text-center">
-      <motion.div aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.5, delay: 0.2 }} className="pointer-events-none absolute left-1/2 top-1/2 h-48 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl" style={{ background: 'var(--accent-glow)' }} />
-      <motion.h1 variants={childV} className="relative text-[clamp(3rem,14vw,3.5rem)] leading-none"><Wordmark /></motion.h1>
-      <motion.p variants={childV} className="relative mx-auto mt-[clamp(1.75rem,4.5dvh,2.25rem)] max-w-xs text-xl font-medium leading-8">Ontdek waar je voor openstaat.</motion.p>
-      <motion.p variants={childV} className="relative mx-auto mt-5 max-w-xs text-base leading-7" style={{ color: 'var(--text2)' }}>
-        Wat je graag doet.<br />
-        Wat je misschien eens wilt proberen.<br />
-        Wat vooral leuk is voor de ander.
-      </motion.p>
-      <motion.p variants={childV} className="relative mx-auto mt-5 max-w-xs text-base font-medium leading-7">En waar jouw grens ligt.</motion.p>
-    </div>
   );
 }
 

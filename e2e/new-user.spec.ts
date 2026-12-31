@@ -1,3 +1,4 @@
+import { finishWelcome } from "./welcome";
 import { test, expect } from "@playwright/test";
 
 test.describe("Nieuwe gebruiker — volledig onboarding pad", () => {
@@ -39,7 +40,7 @@ test.describe("Nieuwe gebruiker — volledig onboarding pad", () => {
   });
 
   test("doorloopt de rondleiding en landt rustig op home", async ({ page }) => {
-    await page.getByRole("button", { name: /^begin$/i }).click();
+    await finishWelcome(page);
     await expect(page.getByRole("heading", { name: "18+?" })).toBeVisible();
     await page.getByRole("button", { name: /18\+/i }).click();
 
@@ -69,7 +70,7 @@ test.describe("Nieuwe gebruiker — volledig onboarding pad", () => {
   });
 
   test("PIN-bevestiging houdt de numpad op exact dezelfde plek", async ({ page }) => {
-    await page.getByRole("button", { name: /^begin$/i }).click();
+    await finishWelcome(page);
     await page.getByRole("button", { name: /18\+/i }).click();
     await page.getByRole("button", { name: /kom maar door/i }).click();
     await page.getByRole("button", { name: /^verder/i }).click();
@@ -111,6 +112,7 @@ test.describe("Nieuwe gebruiker — volledig onboarding pad", () => {
 
   test("sla intro over springt naar de leeftijdscheck — nooit eromheen", async ({ page }) => {
     await page.getByRole("button", { name: /sla de introductie over/i }).click();
+    await page.getByRole("button", { name: "Aan de slag" }).click();
     await expect(page.getByRole("heading", { name: "18+?" })).toBeVisible();
     await page.getByRole("button", { name: /18\+/i }).click();
 
@@ -122,14 +124,14 @@ test.describe("Nieuwe gebruiker — volledig onboarding pad", () => {
   });
 
   test("lockout bij 'ik ben jonger'", async ({ page }) => {
-    await page.getByRole("button", { name: /^begin$/i }).click();
+    await finishWelcome(page);
     await expect(page.getByRole("heading", { name: "18+?" })).toBeVisible();
     await page.getByRole("button", { name: /jonger/i }).click();
     await expect(page.getByText(/kom terug als je 18 bent/i)).toBeVisible();
   });
 
   test("nieuw profiel aanmaken na onboarding blijft een expliciete keuze", async ({ page }) => {
-    await page.getByRole("button", { name: /^begin$/i }).click();
+    await finishWelcome(page);
     await page.getByRole("button", { name: /18\+/i }).click();
     await page.getByRole("button", { name: /kom maar door/i }).click();
     await page.getByRole("button", { name: /^verder/i }).click();

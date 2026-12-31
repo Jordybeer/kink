@@ -1,3 +1,4 @@
+import { finishWelcome } from "./welcome";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 async function expectInsideVisualViewport(locator: Locator) {
@@ -44,7 +45,7 @@ test("onboarding stays usable inside the browser viewport", async ({ page }, tes
   await expectInsideVisualViewport(dialog);
   await expectCleanCopy(dialog);
 
-  await page.getByRole("button", { name: /^begin$/i }).click();
+  await finishWelcome(page);
   await expect(page.getByRole("heading", { name: "18+?" })).toBeVisible();
   await expectCleanCopy(dialog);
 

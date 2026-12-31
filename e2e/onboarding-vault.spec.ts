@@ -1,3 +1,4 @@
+import { finishWelcome } from "./welcome";
 import { expect, test, type Page } from "@playwright/test";
 
 async function reachVault(page: Page) {
@@ -6,10 +7,13 @@ async function reachVault(page: Page) {
   await page.reload();
   await page.waitForLoadState("networkidle");
 
-  await page.getByRole("button", { name: "Begin", exact: true }).click();
+  await finishWelcome(page);
   await page.getByRole("button", { name: "Ik ben 18+", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /hoe klinkt dit voor jou/i })).toBeVisible();
   await page.getByRole("button", { name: /kom maar door/i }).click();
+  await expect(page.getByRole("heading", { name: /leg jullie kaarten op tafel/i })).toBeVisible();
   await page.getByRole("button", { name: /^verder/i }).click();
+  await expect(page.getByRole("heading", { name: /niet voor iedere pottenkijker/i })).toBeVisible();
   await page.getByRole("button", { name: "Niet nu", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: /genoeg voorspel/i })).toBeVisible();

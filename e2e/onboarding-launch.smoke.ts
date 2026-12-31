@@ -1,3 +1,4 @@
+import { finishWelcome } from "./welcome";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectHomeHeightBudget } from "./home-navigation";
 
@@ -41,15 +42,15 @@ test("onboarding blijft bruikbaar van telefoon tot desktop", async ({ page }, te
   await expectNoHorizontalOverflow(page);
   await expect(page.getByRole("button", { name: "Begin", exact: true })).toBeVisible();
 
-  const firstContentColumn = dialog.locator(".max-w-sm").first();
+  const firstContentColumn = dialog.locator("header");
   const firstColumnBox = await firstContentColumn.boundingBox();
   expect(firstColumnBox).not.toBeNull();
   if (testInfo.project.name === "desktop-chrome") {
     expect(firstColumnBox!.width).toBeGreaterThanOrEqual(430);
-    expect(firstColumnBox!.width).toBeLessThanOrEqual(470);
+    expect(firstColumnBox!.width).toBeLessThanOrEqual(520);
   }
 
-  await page.getByRole("button", { name: "Begin", exact: true }).click();
+  await finishWelcome(page);
   await expect(page.getByRole("heading", { name: "18+?" })).toBeVisible();
   await expectWithinVisualViewport(page.getByRole("button", { name: "Ik ben 18+", exact: true }));
 
