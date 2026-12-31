@@ -4,17 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
-  ArrowRight,
   Fingerprint,
   HeartBreak,
   Lock,
-  QrCode,
   ShieldWarning,
-  Sparkle,
-  UsersThree,
 } from '@phosphor-icons/react';
 import { useStore } from '@/lib/store';
-import Wordmark from '@/components/Wordmark';
+import WelcomeCarousel from './WelcomeCarousel';
 import TurnDial from '@/components/onboarding/TurnDial';
 import { hashPin } from '@/lib/crypto';
 import { isPlatformAuthenticatorAvailable, registerBiometric } from '@/lib/webauthn';
@@ -27,7 +23,7 @@ interface OnboardingProps {
 
 const PIN_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
 const PIN_LENGTH = 4;
-const STEP_COUNT = 6;
+const SETUP_STEPS = 3;
 type LockSub = 'intro' | 'pin1' | 'pin2' | 'biometric';
 const childV = fadeUp(10);
 
@@ -41,7 +37,6 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
   const t = useMotionSafe();
   const [step, setStep] = useState(0);
   const [lockout, setLockout] = useState(false);
-  const [skipRequested, setSkipRequested] = useState(false);
   const [restoreRequested, setRestoreRequested] = useState(false);
   const [lockSub, setLockSub] = useState<LockSub>('intro');
   const [pin1, setPin1] = useState<string[]>([]);
@@ -59,11 +54,6 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
   }, []);
 
   const advance = useCallback(() => setStep((current) => current + 1), []);
-
-  function passGate() {
-    if (skipRequested) setStep(3);
-    else advance();
-  }
 
   async function handlePinKey(key: string) {
     const active = lockSub === 'pin1' ? pin1 : pin2;
@@ -116,9 +106,18 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
     }
   }
 
+  if (step === 0) {
+    return (
+      <WelcomeCarousel
+        onStart={advance}
+        onRestore={onRestore && (() => { setRestoreRequested(true); advance(); })}
+      />
+    );
+  }
+
   const currentDigits = lockSub === 'pin1' ? pin1 : pin2;
-  const barKey = step === 4 ? `4-${lockSub}` : String(step);
-  const denseSlide = step === 3 || (step === 4 && lockSub === 'intro');
+  const barKey = step === 2 ? lockSub : String(step);
+  const denseSlide = step === 2 && lockSub === 'intro';
 
   return (
     <div
@@ -155,18 +154,18 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
                 KinkSync
               </span>
               <span className="text-sm tabular-nums" style={{ color: 'var(--text2)' }}>
-                {step + 1} / {STEP_COUNT}
+                {restoreRequested ? 'Back-up herstellen' : `${step} / ${SETUP_STEPS}`}
               </span>
             </div>
-            <div className="mx-auto mt-[clamp(0.75rem,2dvh,1rem)] grid max-w-sm grid-cols-6 gap-1.5" aria-hidden="true">
-              {Array.from({ length: STEP_COUNT }, (_, index) => (
+            {!restoreRequested && <div className="mx-auto mt-[clamp(0.75rem,2dvh,1rem)] grid max-w-sm grid-cols-3 gap-1.5" aria-hidden="true">
+              {Array.from({ length: SETUP_STEPS }, (_, index) => (
                 <div
                   key={index}
                   className="h-1 rounded-full transition-colors"
-                  style={{ background: index <= step ? 'var(--accent)' : 'var(--surface3)' }}
+                  style={{ background: index < step ? 'var(--accent)' : 'var(--surface3)' }}
                 />
               ))}
-            </div>
+            </div>}
           </div>
 
           <div
@@ -182,23 +181,20 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
                 className="mx-auto w-full max-w-sm"
               >
                 <motion.div variants={STAGGER_CHILDREN} initial="hidden" animate="show" className="w-full">
-                  {step === 0 && <Welcome />}
                   {step === 1 && <AgeGate />}
-                  {step === 2 && <Discover />}
-                  {step === 3 && <Together />}
-                  {step === 4 && lockSub === 'intro' && <Privacy bioAvailable={bioAvailable} />}
-                  {step === 4 && lockSub === 'biometric' && <Biometric bioError={bioError} />}
-                  {step === 4 && (lockSub === 'pin1' || lockSub === 'pin2') && (
+                  {step === 2 && lockSub === 'intro' && <Privacy bioAvailable={bioAvailable} />}
+                  {step === 2 && lockSub === 'biometric' && <Biometric bioError={bioError} />}
+                  {step === 2 && (lockSub === 'pin1' || lockSub === 'pin2') && (
                     <Pin sub={lockSub} digits={currentDigits} shake={shake} onKey={handlePinKey} />
                   )}
-                  {step === 5 && <Finale onComplete={onComplete} />}
+                  {step === 3 && <Finale onComplete={onComplete} />}
                 </motion.div>
               </motion.div>
             </AnimatePresence>
           </div>
 
           <AnimatePresence initial={false}>
-            {step !== 5 && (
+            {step !== 3 && (
               <motion.div
                 key="onboarding-action-row"
                 initial={{ opacity: 1 }}
@@ -217,50 +213,24 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
                     transition={t.fast}
                     className="mx-auto flex w-full max-w-sm flex-col gap-2.5"
                   >
-                    {step === 0 && (
-                      <>
-                        <Action primary onClick={advance}>Begin</Action>
-                        <Action onClick={() => { setSkipRequested(true); setStep(1); }} ariaLabel="Sla de introductie over">
-                          Sla intro over
-                        </Action>
-                        {onRestore && (
-                          <button
-                            type="button"
-                            onClick={() => { setRestoreRequested(true); setSkipRequested(true); setStep(1); }}
-                            className="focus-ring min-h-11 rounded-xl px-4 py-2 text-sm underline underline-offset-4"
-                            style={{ color: 'var(--text2)' }}
-                          >
-                            Back-up herstellen
-                          </button>
-                        )}
-                      </>
-                    )}
                     {step === 1 && (
                       <>
-                        <Action primary onClick={passGate}>Ik ben 18+</Action>
+                        <Action primary onClick={restoreRequested && onRestore ? onRestore : advance}>Ik ben 18+</Action>
                         <Action onClick={() => setLockout(true)}>Ik ben jonger</Action>
                       </>
                     )}
-                    {step === 2 && (
-                      <Action primary onClick={advance}>Kom maar door <ArrowRight size={17} aria-hidden="true" /></Action>
-                    )}
-                    {step === 3 && (
-                      <Action primary onClick={restoreRequested && onRestore ? onRestore : skipRequested ? onComplete : advance}>
-                        {restoreRequested ? 'Verder naar mijn back-up' : skipRequested ? 'Naar KinkSync' : 'Verder'} <ArrowRight size={17} aria-hidden="true" />
-                      </Action>
-                    )}
-                    {step === 4 && lockSub === 'intro' && (
+                    {step === 2 && lockSub === 'intro' && (
                       <>
                         <Action primary onClick={() => setLockSub('pin1')}>PIN instellen</Action>
                         <Action onClick={advance}>Niet nu</Action>
                       </>
                     )}
-                    {step === 4 && (lockSub === 'pin1' || lockSub === 'pin2') && (
+                    {step === 2 && (lockSub === 'pin1' || lockSub === 'pin2') && (
                       <Action onClick={() => { setPin1([]); setPin2([]); setLockSub('intro'); }}>
                         <ArrowLeft size={17} aria-hidden="true" /> Terug
                       </Action>
                     )}
-                    {step === 4 && lockSub === 'biometric' && (
+                    {step === 2 && lockSub === 'biometric' && (
                       <>
                         <Action primary onClick={handleEnableBio} disabled={bioLoading}>
                           {bioLoading ? 'Even wachten…' : 'Biometrie inschakelen'}
@@ -322,21 +292,6 @@ function IconBadge({ children, bordered = false }: { children: React.ReactNode; 
   );
 }
 
-function FeatureIcon({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      className="flex h-9 w-9 flex-none items-center justify-center rounded-xl border"
-      style={{
-        background: 'color-mix(in srgb, var(--accent) 7%, var(--surface2))',
-        borderColor: 'color-mix(in srgb, var(--accent) 14%, var(--border))',
-        color: 'var(--accent)',
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
     <motion.p
@@ -367,22 +322,6 @@ function Title({ children, compact = false, stableTwoLines = false }: { children
   );
 }
 
-function Welcome() {
-  return (
-    <div className="relative pt-[clamp(3rem,8dvh,5.5rem)] text-center">
-      <motion.div aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.5, delay: 0.2 }} className="pointer-events-none absolute left-1/2 top-1/2 h-48 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl" style={{ background: 'var(--accent-glow)' }} />
-      <motion.h1 variants={childV} className="relative text-[clamp(3rem,14vw,3.5rem)] leading-none"><Wordmark /></motion.h1>
-      <motion.p variants={childV} className="relative mx-auto mt-[clamp(1.75rem,4.5dvh,2.25rem)] max-w-xs text-xl font-medium leading-8">Ontdek waar je voor openstaat.</motion.p>
-      <motion.p variants={childV} className="relative mx-auto mt-5 max-w-xs text-base leading-7" style={{ color: 'var(--text2)' }}>
-        Wat je graag doet.<br />
-        Wat je misschien eens wilt proberen.<br />
-        Wat vooral leuk is voor de ander.
-      </motion.p>
-      <motion.p variants={childV} className="relative mx-auto mt-5 max-w-xs text-base font-medium leading-7">En waar jouw grens ligt.</motion.p>
-    </div>
-  );
-}
-
 function AgeGate() {
   return (
     <div className="pt-[clamp(0.75rem,2.5dvh,1.25rem)]">
@@ -390,80 +329,23 @@ function AgeGate() {
       <Eyebrow>Voor we beginnen</Eyebrow>
       <Title>18+?</Title>
       <motion.p variants={childV} className="mt-[clamp(1.5rem,3.5dvh,1.75rem)] text-lg leading-8" style={{ color: 'var(--text2)' }}>KinkSync gaat openlijk over BDSM, seks, fantasieën, verlangens en grenzen.</motion.p>
-      <motion.p variants={childV} className="mt-5 text-base leading-7" style={{ color: 'var(--text2)' }}>Daar hoef je hier niet omheen te draaien.</motion.p>
+      <motion.p variants={childV} className="mt-5 text-base leading-7" style={{ color: 'var(--text2)' }}>Een match is nooit automatisch toestemming. Bespreek samen wat je allebei wilt.</motion.p>
       <motion.p variants={childV} className="mt-5 text-base font-semibold leading-7">Je moet wel 18 of ouder zijn.</motion.p>
-    </div>
-  );
-}
-
-const statuses = [
-  ['Heel graag', 'var(--yes)'],
-  ['Ja', 'var(--willing)'],
-  ['Misschien', 'var(--maybe)'],
-  ['Voor hen', 'var(--no)'],
-  ['Harde grens', 'var(--hard-no)'],
-] as const;
-
-function Discover() {
-  return (
-    <div className="pt-[clamp(0.25rem,1dvh,0.75rem)]">
-      <Eyebrow>Jouw profiel</Eyebrow>
-      <Title>Hoe klinkt dit voor jou?</Title>
-      <motion.p variants={childV} className="mt-6 text-base leading-7" style={{ color: 'var(--text2)' }}>Sommige dingen weet je meteen.<br />Bij andere wil je misschien eerst weten wat er precies bedoeld wordt.</motion.p>
-      <motion.div variants={childV} className="mt-7 overflow-hidden rounded-2xl border px-5 py-6" style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}>
-        <div className="flex items-center gap-3">
-          <FeatureIcon><Sparkle size={18} weight="duotone" aria-hidden="true" /></FeatureIcon>
-          <span className="text-base font-semibold">Waar sta jij?</span>
-        </div>
-        <div className="mt-5 flex flex-wrap gap-2.5">
-          {statuses.map(([label, color]) => <span key={label} className="rounded-full border px-3 py-1.5 text-[0.8125rem] font-medium" style={{ borderColor: `color-mix(in srgb, ${color} 45%, var(--border))`, color }}>{label}</span>)}
-        </div>
-      </motion.div>
-      <motion.p variants={childV} className="mt-7 text-base leading-7" style={{ color: 'var(--text2)' }}>Geen goed of fout.<br />Geen score voor hoe kinky je bent.</motion.p>
-      <motion.p variants={childV} className="mt-5 text-base font-semibold leading-7">Gewoon waar jij staat.</motion.p>
-    </div>
-  );
-}
-
-function Together() {
-  return (
-    <div className="pt-[clamp(0.25rem,1dvh,0.75rem)]">
-      <Eyebrow>Samen</Eyebrow>
-      <Title compact>Leg jullie kaarten op tafel.</Title>
-      <motion.p variants={childV} className="mt-5 text-base leading-[1.65]" style={{ color: 'var(--text2)' }}>Misschien weten jullie al precies waar jullie samen van genieten.<br />Maar er is altijd iets dat nog niet ter sprake kwam.</motion.p>
-      <motion.div variants={childV} className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-2xl border px-4 py-4" style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}>
-        <div className="rounded-xl px-3 py-3.5 text-center text-sm font-semibold" style={{ background: 'var(--surface2)' }}>Jij</div>
-        <FeatureIcon><UsersThree size={19} weight="duotone" aria-hidden="true" /></FeatureIcon>
-        <div className="rounded-xl px-3 py-3.5 text-center text-sm font-semibold" style={{ background: 'var(--surface2)' }}>De ander</div>
-      </motion.div>
-      <motion.p variants={childV} className="mt-5 text-base leading-[1.65]" style={{ color: 'var(--text2)' }}>Leg jullie profielen naast elkaar en ontdek wat jullie delen.<br />En waar jullie nét anders in staan.</motion.p>
-      <motion.div variants={childV} className="mt-5 rounded-xl border-l-2 py-3 pl-4 pr-3 text-base leading-[1.6]" style={{ borderColor: 'var(--accent)', color: 'var(--text)' }}>
-        <strong className="block">Een match opent mogelijkheden.</strong>
-        <span className="mt-1.5 block" style={{ color: 'var(--text2)' }}>Wat jullie ermee doen, bepalen jullie samen.</span>
-        <span className="mt-1.5 block font-medium">Een match is nooit automatisch consent.</span>
-      </motion.div>
     </div>
   );
 }
 
 function Privacy({ bioAvailable }: { bioAvailable: boolean }) {
   return (
-    <div className="pt-[clamp(0.25rem,1dvh,0.75rem)]">
-      <Eyebrow>Privé</Eyebrow>
-      <Title compact>Niet voor iedere pottenkijker.</Title>
-      <motion.p variants={childV} className="mt-5 text-base leading-[1.65]">Al jouw data blijft standaard op jouw toestel.<span className="mt-2 block font-semibold" style={{ color: 'var(--accent)' }}>Werkt offline. Jouw antwoorden vertrekken niet.</span></motion.p>
-      <motion.div variants={childV} className="mt-5 rounded-2xl border px-4 py-5" style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}>
-        <div className="flex items-start gap-3.5">
-          <FeatureIcon><Lock size={18} weight="duotone" aria-hidden="true" /></FeatureIcon>
-          <div><p className="text-base font-semibold">Lokaal, zonder account</p><p className="mt-2 text-[15px] leading-6" style={{ color: 'var(--text2)' }}>Geen centrale database.<br />Geen stille synchronisatie.</p></div>
-        </div>
-        <div className="my-4 h-px" style={{ background: 'var(--border)' }} />
-        <div className="flex items-start gap-3.5">
-          <FeatureIcon><QrCode size={18} weight="duotone" aria-hidden="true" /></FeatureIcon>
-          <div><p className="text-base font-semibold">Delen wanneer jij dat wilt</p><p className="mt-2 text-[15px] leading-6" style={{ color: 'var(--text2)' }}>Via QR, link, export of reservekopie.<br />Jij kiest wat vertrekt.</p></div>
-        </div>
-      </motion.div>
-      <motion.p variants={childV} className="mt-5 text-base leading-[1.65]" style={{ color: 'var(--text2)' }}>Nieuwsgierige vingers? <span className="font-semibold" style={{ color: 'var(--text)' }}>Zet er een PIN{bioAvailable ? ' en eventueel biometrie' : ''} op.</span></motion.p>
+    <div className="pt-[clamp(0.75rem,2.5dvh,1.25rem)]">
+      <IconBadge><Lock size={24} weight="duotone" aria-hidden="true" /></IconBadge>
+      <Eyebrow>Appslot</Eyebrow>
+      <Title compact>Een PIN erop?</Title>
+      <motion.p variants={childV} className="mt-5 text-lg leading-8" style={{ color: 'var(--text2)' }}>
+        Met vier cijfers hou je nieuwsgierige vingers buiten.
+        {bioAvailable && ' Daarna kun je ook gezichtsherkenning of je vingerafdruk gebruiken.'}
+      </motion.p>
+      <motion.p variants={childV} className="mt-5 text-base leading-7">Dat kan ook later via Instellingen.</motion.p>
     </div>
   );
 }

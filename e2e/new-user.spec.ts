@@ -1,3 +1,4 @@
+import { finishWelcome } from "./welcome";
 import { test, expect } from "@playwright/test";
 
 test.describe("Nieuwe gebruiker — volledig onboarding pad", () => {
@@ -39,24 +40,12 @@ test.describe("Nieuwe gebruiker — volledig onboarding pad", () => {
   });
 
   test("doorloopt de rondleiding en landt rustig op home", async ({ page }) => {
-    await page.getByRole("button", { name: /^begin$/i }).click();
+    await finishWelcome(page);
     await expect(page.getByRole("heading", { name: "18+?" })).toBeVisible();
+    await expect(page.getByText(/een match is nooit automatisch toestemming/i)).toBeVisible();
     await page.getByRole("button", { name: /18\+/i }).click();
 
-    await expect(page.getByRole("heading", { name: /hoe klinkt dit voor jou/i })).toBeVisible();
-    await expect(page.getByText("Heel graag")).toBeVisible();
-    await page.getByRole("button", { name: /kom maar door/i }).click();
-
-    await expect(page.getByRole("heading", { name: /leg jullie kaarten op tafel/i })).toBeVisible();
-    await expect(page.getByText(/een match is nooit automatisch consent/i)).toBeVisible();
-    await page.getByRole("button", { name: /^verder/i }).click();
-
-    await expect(page.getByRole("heading", { name: /niet voor iedere pottenkijker/i })).toBeVisible();
-    // Was /privacy voorop/. Die claim luidde "Volledig offline" en beloofde meer
-    // dan de architectuur waarmaakt: /about zegt zelf dat de hosting appcode en
-    // updates serveert. De belofte die hier telt is dat de antwoorden niet
-    // vertrekken, en die staat er nog steeds.
-    await expect(page.getByText(/antwoorden vertrekken niet/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Een PIN erop?" })).toBeVisible();
     await page.getByRole("button", { name: "Niet nu" }).click();
 
     await expect(page.getByRole("heading", { name: /genoeg voorspel/i })).toBeVisible();
@@ -66,13 +55,13 @@ test.describe("Nieuwe gebruiker — volledig onboarding pad", () => {
     await expect(page.getByRole("button", { name: /^Maak mijn profiel\b/ })).toBeVisible();
     await expect(page.getByRole("dialog", { name: /nieuw profiel maken/i })).not.toBeVisible();
     await expect(page.getByRole("dialog", { name: /welkom bij kinksync/i })).not.toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^Maak mijn profiel/ })).toBeVisible();
   });
 
   test("PIN-bevestiging houdt de numpad op exact dezelfde plek", async ({ page }) => {
-    await page.getByRole("button", { name: /^begin$/i }).click();
+    await finishWelcome(page);
     await page.getByRole("button", { name: /18\+/i }).click();
-    await page.getByRole("button", { name: /kom maar door/i }).click();
-    await page.getByRole("button", { name: /^verder/i }).click();
 
     await page.getByRole("button", { name: /pin instellen/i }).click();
     const tapPin = async () => {
@@ -111,28 +100,27 @@ test.describe("Nieuwe gebruiker — volledig onboarding pad", () => {
 
   test("sla intro over springt naar de leeftijdscheck — nooit eromheen", async ({ page }) => {
     await page.getByRole("button", { name: /sla de introductie over/i }).click();
+    await page.getByRole("button", { name: "Aan de slag" }).click();
     await expect(page.getByRole("heading", { name: "18+?" })).toBeVisible();
+    await expect(page.getByText(/een match is nooit automatisch toestemming/i)).toBeVisible();
     await page.getByRole("button", { name: /18\+/i }).click();
 
-    // Skip trims the tour, nooit de consent-boodschap.
-    await expect(page.getByRole("heading", { name: /leg jullie kaarten op tafel/i })).toBeVisible();
-    await expect(page.getByText(/een match is nooit automatisch consent/i)).toBeVisible();
-    await page.getByRole("button", { name: /naar kinksync/i }).click();
+    await expect(page.getByRole("heading", { name: "Een PIN erop?" })).toBeVisible();
+    await page.getByRole("button", { name: "Niet nu" }).click();
+    await page.getByTestId("onboarding-turn-dial").press("Enter");
     await expect(page.getByRole("button", { name: /^Maak mijn profiel\b/ })).toBeVisible();
   });
 
   test("lockout bij 'ik ben jonger'", async ({ page }) => {
-    await page.getByRole("button", { name: /^begin$/i }).click();
+    await finishWelcome(page);
     await expect(page.getByRole("heading", { name: "18+?" })).toBeVisible();
     await page.getByRole("button", { name: /jonger/i }).click();
     await expect(page.getByText(/kom terug als je 18 bent/i)).toBeVisible();
   });
 
   test("nieuw profiel aanmaken na onboarding blijft een expliciete keuze", async ({ page }) => {
-    await page.getByRole("button", { name: /^begin$/i }).click();
+    await finishWelcome(page);
     await page.getByRole("button", { name: /18\+/i }).click();
-    await page.getByRole("button", { name: /kom maar door/i }).click();
-    await page.getByRole("button", { name: /^verder/i }).click();
     await page.getByRole("button", { name: "Niet nu" }).click();
     await page.getByRole("button", { name: /kluisschijf.*kinksync/i }).press("Enter");
 
