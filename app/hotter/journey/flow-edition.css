@@ -5,10 +5,69 @@ html:has(.journey-world[data-flow-journey][data-world="botanical"][data-preview-
   --flow-outer-ink: #2e202a;
   --flow-outer-muted: #5b414f;
 }
-html:has(.journey-world[data-flow-journey][data-world="botanical"][data-preview-theme="dark"]) {
-  --flow-outer-bg: #251a29;
-  --flow-outer-ink: #f5eaf0;
-  --flow-outer-muted: #d3b9c9;
+/* Discovery uses the control world, but shares Botanical's night palette. */
+html:has(.journey-world[data-flow-journey][data-preview-theme="dark"]:is([data-world="botanical"], [data-discovery="true"])) {
+  --flow-outer-bg: #09090b;
+  --flow-outer-ink: #f2ece8;
+  --flow-outer-muted: #bbb3ae;
+  --flow-paper: #141315;
+  --flow-raised: #201d20;
+  --flow-line: #403c3d;
+  --flow-control: #928984;
+  --flow-rose: #d98d91;
+  --flow-sage: #96b5a7;
+  background-color: var(--flow-outer-bg);
+}
+.journey-world[data-flow-journey][data-world="botanical"][data-preview-theme="dark"] {
+  --j-bg: var(--flow-outer-bg);
+  --j-paper: var(--flow-paper);
+  --j-soft: var(--flow-raised);
+  --j-ink: var(--flow-outer-ink);
+  --j-muted: var(--flow-outer-muted);
+  --j-line: var(--flow-line);
+  --j-control: var(--flow-control);
+  --j-action: var(--flow-rose);
+  --j-focus: var(--flow-sage);
+  --j-hero: #14201d;
+  --j-hero-ink: var(--j-ink);
+  --j-hero-muted: #b7c8be;
+  --j-hero-line: #526a60;
+  --j-noor: #734447;
+  --j-jules: #36594f;
+  --j-no: #c4b8ac;
+  --j-light: rgb(242 236 232 / .10);
+  --j-tint: 11%;
+}
+.journey-world[data-flow-journey][data-discovery="true"][data-preview-theme="dark"] {
+  --d-bg: var(--flow-outer-bg);
+  --d-surface: var(--flow-paper);
+  --d-surface2: var(--flow-raised);
+  --d-surface3: #2b2729;
+  --d-text: var(--flow-outer-ink);
+  --d-text2: var(--flow-outer-muted);
+  --d-accent: var(--flow-rose);
+  --d-accent2: var(--flow-sage);
+  --d-accent-text: var(--d-accent);
+  --d-accent2-text: var(--d-accent2);
+  --d-control-border: var(--flow-control);
+  --d-border: var(--flow-line);
+  --d-category-power: var(--flow-rose);
+  --d-category-bondage: var(--flow-sage);
+  --d-no: #c4b8ac;
+}
+.journey-world[data-flow-journey][data-discovery="true"][data-preview-theme="dark"] .discovery-prompt::before {
+  opacity: .5;
+}
+body:has(.journey-world[data-flow-journey][data-discovery="true"][data-preview-theme="dark"]) {
+  background-color: var(--flow-outer-bg);
+}
+body:has(.journey-world[data-flow-journey][data-discovery="true"][data-preview-theme="dark"]) .ks-ambient-glow {
+  display: none;
+}
+body:has(.journey-world[data-flow-journey][data-discovery="true"][data-preview-theme="dark"]) header:has(> nav[data-top-nav-variant="content"]) {
+  --bg: var(--flow-outer-bg);
+  --text: var(--flow-outer-ink);
+  --text2: var(--flow-outer-muted);
 }
 html:has(.journey-world[data-flow-journey][data-world="velvet"][data-preview-theme="light"]) {
   --flow-outer-bg: #d4becb;
