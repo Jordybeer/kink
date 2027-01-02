@@ -190,3 +190,25 @@ test("returning to explain Maybe brings the question and writer into reach", asy
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport({ ratio: 1 });
 });
+
+test("follow-up ink stays on the distinguishing phrase across branches", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedAndGo(page, path, []);
+  const deck = page.locator(".journey-conversation");
+  const mark = deck.locator("p .conversation-emphasis");
+  for (const [parent, target, phrase] of [
+    ["dominance_submission", "titels_aanspreekvormen", "Vaste titels"],
+    ["aftercare_physical", "aftercare_cleanup", "praktische vorm van nazorg"],
+    ["spanking_hand_give", "spanking_implement_give", "afgesproken slagwerktuig"],
+  ]) {
+    await expect(deck).toHaveAttribute("data-topic", parent);
+    await expect(mark).toHaveCount(0);
+    await deck.locator('[data-status="yes"]').press("Enter");
+    await expect(deck).toHaveAttribute("data-topic", target);
+    await expect(deck.locator("h1 .conversation-emphasis")).toHaveCount(0);
+    await expect(mark).toHaveText(phrase);
+    await deck.locator('[data-status="yes"]').press("Enter");
+  }
+  await expect(deck).toHaveAttribute("data-relation", "new");
+  await expect(mark).toHaveCount(0);
+});

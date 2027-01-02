@@ -7,6 +7,7 @@ import { kinkCategoryExplainer } from "@/lib/kinkCategories";
 import { getQuestionnairePresentation } from "@/lib/questionnairePresentation";
 import { isConversationContinuation, positiveQuestionnaireStatus, selectConversationQuestion, type ConversationPhase, type QuestionnaireQueueItem } from "@/lib/questionnaireEngine";
 import QuestionMarkers from "./QuestionMarkers";
+import { followUpPhraseFor } from "@/lib/questionnaireEmphasis";
 import FollowUpEmphasis from "./FollowUpEmphasis";
 import StatusOptionRows from "./StatusOptionRows";
 import Sheet from "./Sheet";
@@ -144,9 +145,8 @@ export default function TriageDeck({ presentationStyle = "classic", standalone =
   const categoryAccent = current ? CATEGORY_ACCENT[current.category] : "var(--category-custom)";
   const categoryUnseen = Boolean(current && current.category !== "custom" && !seenCategories.has(current.category));
   const presentation = current ? getQuestionnairePresentation(current) : { title: "", essence: "", details: null, hasDetails: false };
-  // A known, neutral phrase receives the underline; other probes use their existing topic title.
-  const followUpPhrase = followUpVisible && current?.id === "titels_aanspreekvormen"
-    ? ["afgesproken titels", "Vaste titels"].find((phrase) => presentation.essence.includes(phrase))
+  const followUpPhrase = followUpVisible && current
+    ? followUpPhraseFor(current.id, presentation.essence)
     : undefined;
   const categoryCopy = categoryDetail ? kinkCategoryExplainer(categoryDetail) : null;
   const announcement = current
@@ -167,7 +167,7 @@ export default function TriageDeck({ presentationStyle = "classic", standalone =
   const contextButtonStyle = folio ? undefined : { background: "var(--question-utility-surface)", color: "var(--text2)" };
   const prompt = current && (
     <>
-      <div key={folio || followUpVisible ? current.id : "title"} data-testid="question-title-slot" className="flex min-h-0 -translate-y-1 items-center overflow-visible"><h2 data-testid="question-title" className="break-words overflow-visible pb-1 text-[clamp(1.22rem,5.4vw,1.4rem)] leading-[1.2] tracking-[-0.018em]" style={{ fontFamily: "var(--font-display, Georgia, serif)", fontWeight: 500, color: "var(--text)" }}>{followUpVisible && !followUpPhrase ? <FollowUpEmphasis text={presentation.title} emphasis={presentation.title} /> : presentation.title}</h2></div>
+      <div key={folio || followUpVisible ? current.id : "title"} data-testid="question-title-slot" className="flex min-h-0 -translate-y-1 items-center overflow-visible"><h2 data-testid="question-title" className="break-words overflow-visible pb-1 text-[clamp(1.22rem,5.4vw,1.4rem)] leading-[1.2] tracking-[-0.018em]" style={{ fontFamily: "var(--font-display, Georgia, serif)", fontWeight: 500, color: "var(--text)" }}>{presentation.title}</h2></div>
       <p key={folio || followUpVisible ? current.id + "-essence" : "essence"} data-testid="question-essence" className="min-h-[3.75rem] self-start break-words text-xs leading-4" style={{ color: "var(--text2)" }}>{followUpPhrase ? <FollowUpEmphasis text={presentation.essence} emphasis={followUpPhrase} /> : presentation.essence}</p>
 
       <div data-testid="question-detail-slot" className={folio ? "folio-question-links" : "grid min-h-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2"}>
@@ -260,7 +260,7 @@ export default function TriageDeck({ presentationStyle = "classic", standalone =
                 ) : markers}
               </div>
 
-              {folio ? <header className="folio-question-prompt" data-follow-up={followUpVisible || undefined} data-follow-up-editorial={Boolean(followUpPhrase) || undefined}>{prompt}</header> : prompt}
+              {folio ? <header className="folio-question-prompt" data-follow-up={followUpVisible || undefined} data-follow-up-editorial={(followUpPhrase && current.id === "titels_aanspreekvormen") || undefined}>{prompt}</header> : prompt}
 
               <StatusOptionRows current={currentEntry?.status ?? null} onSelect={(status) => handleSelect(current, status)} />
 
