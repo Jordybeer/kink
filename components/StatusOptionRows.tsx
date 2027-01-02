@@ -80,12 +80,12 @@ export default function StatusOptionRows({ current, onSelect, presentation = "ca
 
               <span className="min-w-0 flex-1">
                 <span
-                  className="block text-[15px] font-semibold leading-5"
+                  className="block text-base font-semibold leading-5"
                   style={{ color: active ? labelColour : "var(--text)" }}
                 >
                   {label}
                 </span>
-                <span className="mt-0.5 block text-xs leading-4" style={{ color: "var(--text2)" }}>
+                <span className="mt-0.5 block text-sm leading-5" style={{ color: "var(--text2)" }}>
                   {hint}
                 </span>
               </span>
@@ -144,7 +144,7 @@ export default function StatusOptionRows({ current, onSelect, presentation = "ca
                     ? <Check size={11} weight="bold" />
                     : <span className="h-2.5 w-2.5 rounded-full" style={danger ? { border: `1.5px dashed ${colour}` } : { background: colour, boxShadow: `0 0 8px color-mix(in srgb, ${colour} 20%, transparent)` }} />}
                 </span>
-                <span className="status-option-label whitespace-nowrap text-sm font-semibold leading-5" style={{ color: active ? labelColour : "var(--text)" }}>
+                <span className="status-option-label whitespace-nowrap text-base font-semibold leading-5" style={{ color: active ? labelColour : "var(--text)" }}>
                   {label}
                 </span>
                 <span
