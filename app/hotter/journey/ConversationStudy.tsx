@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, EyeSlash, Star, ShieldCheck, Info, PencilSimple, Clock, ListBullets } from "@phosphor-icons/react";
 import { STATUS_HINT, STATUS_LABEL, STATUS_ORDER } from "@/lib/statusLabels";
 import { kinkCategoryLabel } from "@/lib/kinks";
+import { followUpPhraseFor } from "@/lib/questionnaireEmphasis";
 import { getQuestionnairePresentation } from "@/lib/questionnairePresentation";
 import { useJourney } from "./JourneyProvider";
 import { getConversationRound, getConversationTopic, startConversation, transitionConversation, type ConversationAction } from "./conversationSession";
@@ -39,8 +40,8 @@ export default function ConversationStudy() {
     : topic?.id === "titels_aanspreekvormen"
       ? fromLead ? "Spreekt het je aan om daar afgesproken titels bij te gebruiken?" : "Spreken afgesproken titels je aan?"
       : presentation?.title;
-  const phrase = topic?.id === "titels_aanspreekvormen" && presentation
-    ? ["afgesproken titels", "Vaste titels"].find(text => presentation.essence.includes(text))
+  const phrase = followup && topic && presentation
+    ? followUpPhraseFor(topic.id, presentation.essence)
     : undefined;
   const answered = Object.entries(state.entries).filter(([, value]) => value.status != null);
   const eligibleDeferred = state.deferred.filter(id => round.queue.some(item => item.kink.id === id));
@@ -166,8 +167,8 @@ export default function ConversationStudy() {
       </div>
       <div className="conversation-cue"><span>{kinkCategoryLabel(topic.category)}</span><span>{state.mode === "edit" ? "Antwoord bewerken" : followup ? "Vervolgvraag" : complement ? "Ander perspectief" : ""}</span></div>
       <div className="journey-questioncopy conversation-copy" key={id}>
-        <h1 ref={heading} tabIndex={-1}>{writing ? presentation.title : followup && !phrase ? <span className="conversation-emphasis">{title}</span> : title}</h1>
-        {!writing && <p>{followup && phrase && offset >= 0 ? <>{presentation.essence.slice(0, offset)}<span className="conversation-emphasis">{phrase}</span>{presentation.essence.slice(offset + phrase.length)}</> : presentation.essence}</p>}
+        <h1 ref={heading} tabIndex={-1}>{writing ? presentation.title : title}</h1>
+        {!writing && <p>{phrase && offset >= 0 ? <>{presentation.essence.slice(0, offset)}<span className="conversation-emphasis">{phrase}</span>{presentation.essence.slice(offset + phrase.length)}</> : presentation.essence}</p>}
       </div>
       <span className="sr-only" aria-live="polite" aria-atomic="true">{(followup ? "Vervolgvraag: " : "") + title}</span>
     </div>

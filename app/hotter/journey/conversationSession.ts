@@ -140,10 +140,25 @@ export function transitionConversation(state: ConversationSession, action: Conve
       if (state.mode === "edit") {
         // An edited earlier answer can change eligibility; do not retain a stale probe or cue.
         const queue = getConversationRound(next.entries).queue;
-        const current = next.current && queue.some(item => item.kink.id === next.current?.id) && !next.deferred.includes(next.current.id)
+        const eligible = new Set(queue.map(item => item.kink.id));
+        const history = next.history.flatMap((question, index) => {
+          // A deferred branch can disappear after editing its parent. Keep explicit
+          // answers accessible, but never replay a cue from a withdrawn invitation.
+          if (!eligible.has(question.id) && next.entries[question.id]?.status == null) return [];
+          const parent = next.history[index - 1];
+          if (question.continuation && parent) {
+            const status = next.entries[parent.id]?.status;
+            if (status == null || status === "hard_no" ||
+              (question.relation === "followup" && !positiveQuestionnaireStatus(status))) {
+              return [{ ...question, relation: "new" as const, continuation: false }];
+            }
+          }
+          return [question];
+        });
+        const current = next.current && eligible.has(next.current.id) && !next.deferred.includes(next.current.id)
           ? { ...next.current, relation: "new" as const, continuation: false }
           : nextQuestion(next.entries, next.deferred, "normal", null);
-        return { ...next, mode: "overview", editId: null, current, forward: [], returned: false };
+        return { ...next, mode: "overview", editId: null, history, current, forward: [], returned: false };
       }
       return { ...next, mode: "overview", editId: null };
     }

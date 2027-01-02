@@ -140,3 +140,37 @@ describe("journey conversation", () => {
     expect(transitionConversation(next, { type: "words", id, words: "Stale" })).toBe(next);
   });
 });
+
+it("does not revive a deferred follow-up via Back after the opening answer becomes a hard limit", () => {
+  let state = startConversation();
+  const id = state.current!.id;
+  state = transitionConversation(state, { type: "choose", id, status: "yes" });
+  state = transitionConversation(state, { type: "advance", revision: state.revision });
+  const probe = state.current!.id;
+  state = transitionConversation(state, { type: "skip", id: probe });
+  state = transitionConversation(state, { type: "overview" });
+  state = transitionConversation(state, { type: "edit", id });
+  state = transitionConversation(state, { type: "choose", id, status: "hard_no" });
+  state = transitionConversation(state, { type: "overview" });
+  state = transitionConversation(state, { type: "resume" });
+  state = transitionConversation(state, { type: "back" });
+  expect(state.current?.id).toBe(id);
+  expect(state.entries[probe]?.status).toBeUndefined();
+});
+
+it("retains explicit answers and notes without replaying a withdrawn cue", () => {
+  let state = startConversation();
+  const id = state.current!.id;
+  state = transitionConversation(state, { type: "choose", id, status: "willing" });
+  state = transitionConversation(state, { type: "advance", revision: state.revision });
+  const probe = state.current!.id;
+  state = transitionConversation(state, { type: "words", id: probe, words: "Mijn eigen woorden" });
+  state = transitionConversation(state, { type: "choose", id: probe, status: "maybe" });
+  state = transitionConversation(state, { type: "advance", revision: state.revision });
+  state = transitionConversation(state, { type: "overview" });
+  state = transitionConversation(state, { type: "edit", id });
+  state = transitionConversation(state, { type: "choose", id, status: "hard_no" });
+  state = transitionConversation(state, { type: "overview" });
+  expect(state.entries[probe]).toMatchObject({ status: "maybe", comment: "Mijn eigen woorden" });
+  expect(state.history.at(-1)).toMatchObject({ id: probe, relation: "new", continuation: false });
+});
