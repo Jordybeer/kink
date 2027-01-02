@@ -151,3 +151,44 @@ describe("broad Dynamic first round", () => {
     expect(current.entries).toEqual(before);
   });
 });
+
+describe("optional Dynamic branches", () => {
+  it.each([
+    ["lingerie", "kniekousen_fetish"],
+    ["feet", "voetgeur"],
+    ["blindfold_give", "sound_deprivation_give"],
+    ["aftercare_alone", "aftercare_journaling"],
+    ["oral_sex_give", "deep_throat_give"],
+  ])("keeps %s specific depth out of first-round completion", (source, target) => {
+    const current = profile();
+    for (const id of buildQuestionnaireFirstRoundPlan([], "dominant").anchorIds) current.entries[id] = entry("maybe");
+    const round = () => getDynamicFirstRound(current, getQuestionnaireRuntime(current));
+    for (const status of ["yes", "willing"] as const) {
+      current.entries[source] = entry(status);
+      expect(round().optional.map(k => k.id)).toEqual([target]);
+      expect(round().queue).toEqual([]);
+      expect(round().complete).toBe(true);
+      expect(current.entries[target]).toBeUndefined();
+    }
+    current.entries[source].privateResponse = true;
+    expect(round().optional).toEqual([]);
+    for (const status of ["maybe", "no", "hard_no"] as const) {
+      current.entries[source] = entry(status);
+      expect(round().optional).toEqual([]);
+    }
+    current.entries[source] = entry("yes");
+    current.entries[target] = { ...entry("hard_no"), comment: "bewaar dit" };
+    expect(round().optional).toEqual([]);
+    expect(current.entries[target].comment).toBe("bewaar dit");
+  });
+
+  it("respects related limits and the receiving perspective", () => {
+    const current = profile("submissive", {
+      blindfold_receive: entry("yes"), blindfold_give: entry("yes"),
+      feet: entry("willing"), geur_scent_fetish: entry("hard_no"),
+      remote_toy: entry("yes"), public_play: entry("hard_no"),
+    });
+    const round = getDynamicFirstRound(current, getQuestionnaireRuntime(current));
+    expect(round.optional.map(k => k.id)).toEqual(["sound_deprivation_receive"]);
+  });
+});

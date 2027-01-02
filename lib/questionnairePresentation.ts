@@ -88,6 +88,10 @@ const QUESTIONNAIRE_COPY_OVERRIDES: Readonly<Record<string, QuestionnaireCopyOve
     essence: "Een afgesproken periode niet mogen spreken na het overtreden van een regel.",
     details: "Spreek een non-verbaal veiligheidssignaal af. Een straf mag nooit het stopwoord blokkeren.",
   },
+  public_play: {
+    essence: "Discreet spelen in publieke ruimtes zonder omstanders bij het spel te betrekken.",
+    details: "Dit kan riskant zijn. Betrek alleen mensen die vooraf hebben ingestemd.",
+  },
   sound_deprivation_give: {
     essence: "Het gehoor van je partner tijdelijk beperken; spreek vooraf een tastbaar stopsignaal af.",
   },
