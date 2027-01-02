@@ -8,7 +8,7 @@ import { STATUS_LABEL, STATUS_ORDER, STATUS_VAR } from '@/lib/statusLabels';
 import { useMotionSafe } from '@/lib/motion';
 import styles from './WelcomeCarousel.module.css';
 
-function Layer({ children, speed, tilt = 0, className }: {
+export function Layer({ children, speed, tilt = 0, className }: {
   children: ReactNode;
   speed: number;
   tilt?: number;
@@ -77,7 +77,7 @@ const slides = [
     Art: Comparison, tint: 'var(--maybe)',
   },
   {
-    title: 'Niet voor iedere pottenkijker.',
+    title: 'Voyeurs, wegwezen.',
     body: 'Je antwoorden blijven op dit toestel, zonder account. Jij kiest wat je deelt, wanneer en met wie.',
     Art: Privacy, tint: 'var(--accent2)',
   },
