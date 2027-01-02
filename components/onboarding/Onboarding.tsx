@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -40,7 +40,7 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
   const [lockSub, setLockSub] = useState<LockSub>('intro');
   const [pin1, setPin1] = useState<string[]>([]);
   const [pin2, setPin2] = useState<string[]>([]);
-  const [shake, setShake] = useState(false);
+  const [pinMismatch, setPinMismatch] = useState(false);
   const [bioAvailable, setBioAvailable] = useState(false);
   const [bioLoading, setBioLoading] = useState(false);
   const [bioError, setBioError] = useState<string | null>(null);
@@ -52,7 +52,8 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
     isPlatformAuthenticatorAvailable().then(setBioAvailable);
   }, []);
 
-  const advance = useCallback(() => setStep((current) => current + 1), []);
+  // An outgoing button can still receive a second tap during its exit.
+  const advance = () => setStep(step + 1);
 
   async function handlePinKey(key: string) {
     const active = lockSub === 'pin1' ? pin1 : pin2;
@@ -64,6 +65,7 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
     }
     if (active.length >= PIN_LENGTH) return;
 
+    setPinMismatch(false);
     const next = [...active, key];
     setActive(next);
     if (next.length < PIN_LENGTH) return;
@@ -74,13 +76,10 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
     }
 
     if (next.join('') !== pin1.join('')) {
-      setShake(true);
-      window.setTimeout(() => {
-        setShake(false);
-        setPin1([]);
-        setPin2([]);
-        setLockSub('pin1');
-      }, 500);
+      setPinMismatch(true);
+      setPin1([]);
+      setPin2([]);
+      setLockSub('pin1');
       return;
     }
 
@@ -174,7 +173,7 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
                   {step === 2 && lockSub === 'intro' && <Privacy bioAvailable={bioAvailable} />}
                   {step === 2 && lockSub === 'biometric' && <Biometric bioError={bioError} />}
                   {step === 2 && (lockSub === 'pin1' || lockSub === 'pin2') && (
-                    <Pin sub={lockSub} digits={currentDigits} shake={shake} onKey={handlePinKey} />
+                    <Pin sub={lockSub} digits={currentDigits} pinMismatch={pinMismatch} onKey={handlePinKey} />
                   )}
                   {step === 3 && <Finale onComplete={onComplete} />}
                 </motion.div>
@@ -214,7 +213,7 @@ export default function Onboarding({ onComplete, onRestore }: OnboardingProps) {
                       </>
                     )}
                     {step === 2 && (lockSub === 'pin1' || lockSub === 'pin2') && (
-                      <Action onClick={() => { setPin1([]); setPin2([]); setLockSub('intro'); }}>
+                      <Action onClick={() => { setPin1([]); setPin2([]); setPinMismatch(false); setLockSub('intro'); }}>
                         <ArrowLeft size={17} aria-hidden="true" /> Terug
                       </Action>
                     )}
@@ -304,7 +303,7 @@ function Privacy({ bioAvailable }: { bioAvailable: boolean }) {
   );
 }
 
-function Pin({ sub, digits, shake, onKey }: { sub: 'pin1' | 'pin2'; digits: string[]; shake: boolean; onKey: (key: string) => void }) {
+function Pin({ sub, digits, pinMismatch, onKey }: { sub: 'pin1' | 'pin2'; digits: string[]; pinMismatch: boolean; onKey: (key: string) => void }) {
   const t = useMotionSafe();
 
   return (
@@ -319,9 +318,10 @@ function Pin({ sub, digits, shake, onKey }: { sub: 'pin1' | 'pin2'; digits: stri
         className="mt-2 flex min-h-14 items-start justify-center px-1 text-base leading-7"
         style={{ color: 'var(--text2)' }}
       >
-        {sub === 'pin1' ? <>Vier cijfers.<br />Hou ze voor jezelf.</> : 'Dezelfde vier cijfers.'}
+        {pinMismatch ? <>De codes verschillen.<br />Kies opnieuw vier cijfers.</>
+          : sub === 'pin1' ? <>Vier cijfers.<br />Hou ze voor jezelf.</> : 'Dezelfde vier cijfers.'}
       </motion.p>
-      <motion.div variants={childV} animate={shake && !t.reduced ? { x: [0, -8, 8, -6, 6, 0] } : undefined} transition={shake && !t.reduced ? SHAKE_ANIM : t.fast} className="my-[clamp(.75rem,2.2dvh,1.5rem)] flex justify-center gap-4">
+      <motion.div variants={childV} animate={pinMismatch && !t.reduced ? { x: [0, -8, 8, -6, 6, 0] } : undefined} transition={pinMismatch && !t.reduced ? SHAKE_ANIM : t.fast} className="my-[clamp(.75rem,2.2dvh,1.5rem)] flex justify-center gap-4">
         {Array.from({ length: PIN_LENGTH }, (_, index) => <div key={index} className="h-3.5 w-3.5 rounded-full" style={{ background: index < digits.length ? 'var(--accent)' : 'var(--border)' }} />)}
       </motion.div>
       <motion.div variants={childV} data-testid="onboarding-pin-pad" className="grid grid-cols-3 gap-2.5">

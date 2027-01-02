@@ -74,3 +74,33 @@ test("welcome follows scrolling and keeps setup gated on a compact screen", asyn
   await dot(1).click();
   await expect(dot(1)).toHaveAttribute("aria-current", "step");
 });
+
+test("rapid repeat taps cannot skip the PIN choice or advance beyond the dial", async ({ page }) => {
+  await page.goto("/");
+  await finishWelcome(page);
+  for (const name of ["Ik ben 18+", "Niet nu"]) {
+    const button = page.getByRole("button", { name, exact: true });
+    await expect(button).toBeVisible();
+    await button.evaluate((element: HTMLButtonElement) => {
+      element.click();
+      element.click();
+    });
+  }
+  await expect(page.getByTestId("onboarding-turn-dial")).toBeInViewport();
+});
+
+test("PIN mismatch explains how to retry even with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await finishWelcome(page);
+  for (const name of ["Ik ben 18+", "PIN instellen", ..."12341235"]) {
+    await page.getByRole("button", { name, exact: true }).click();
+  }
+  const copy = page.getByTestId("onboarding-pin-copy");
+  await expect(copy).toContainText("De codes verschillen.");
+  await expect(page.getByTestId("onboarding-pin-pad")).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Terug", exact: true }).click();
+  await page.getByRole("button", { name: "PIN instellen", exact: true }).click();
+  await expect(copy).toContainText("Hou ze voor jezelf.");
+});
