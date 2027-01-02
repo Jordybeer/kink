@@ -49,10 +49,10 @@ Use semantic design roles from `app/design-role-tokens.css`. Do not hard-code ne
 
 Current palette character:
 
-- dark base: near-black aubergine rather than neutral black;
+- dark base: near-black charcoal with warm charcoal surfaces;
 - light base: warm near-white with pink/lilac undertone;
 - matte rose/salmon carries action and progress;
-- lavender carries identity, focus and supporting structure;
+- sage carries identity and focus in dark mode, lavender in light mode;
 - status hues retain their semantic meaning.
 
 Colour can be expressive while visual weight stays restrained.
@@ -168,7 +168,7 @@ Use one consistent flat topic row for overview, catalogue categories, search and
 custom topics. Names wrap, category headings remain editorial, and secondary
 context stays attached to the named subject. The clean answer-list reference
 supersedes per-item tinted rail cards on Profile. Use quiet dividers and explicit
-status text with semantic marks, preserving the aubergine/rose visual world.
+status text with semantic marks, preserving the charcoal/rose visual world.
 
 Own-profile rows open one inline editor at a time: row, description and visible
 safety meaning, then the existing five flat answer choices. Optional agreements,
@@ -237,7 +237,7 @@ landscape viewports, the complete header and footer actions must fit while the
 single scroll body stays usable. Scene's editor toolbar joins normal document
 flow when a short landscape viewport cannot support fixed controls.
 
-Settings keeps the warm aubergine/rose utility surface: a fixed header and close,
+Settings keeps the warm charcoal/rose utility surface: a fixed header and close,
 one scroll body, full-height mobile geometry and a contained desktop panel. Titled
 `surface` sheets use the existing editorial face at 28px with moderate weight;
 quick and task sheets retain their own heading typography.

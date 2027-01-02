@@ -7,12 +7,17 @@
   padding-block: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-bottom));
 }
 
+:global(html[data-theme="dark"]) .wash {
+  --bloom: 15%;
+  --wash: 6%;
+}
+
 .wash {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(ellipse at 50% 32%, color-mix(in srgb, var(--tint) 27%, transparent), transparent 58%),
-    linear-gradient(color-mix(in srgb, var(--tint) 10%, var(--bg)), var(--bg) 84%);
+  background: radial-gradient(ellipse at 50% 32%, color-mix(in srgb, var(--tint) var(--bloom, 27%), transparent), transparent 58%),
+    linear-gradient(color-mix(in srgb, var(--tint) var(--wash, 10%), var(--bg)), var(--bg) 84%);
 }
 
 .track {

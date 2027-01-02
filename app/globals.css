@@ -35,6 +35,10 @@ html, body {
 
 body { isolation: isolate; }
 
+@media screen {
+  body { font-weight: 475; }
+}
+
 .ks-content-nav { container-type: inline-size; }
 .compare-kink-row { container-type: inline-size; }
 .ks-scene-card { container-type: inline-size; }
@@ -240,7 +244,7 @@ body { isolation: isolate; }
 /* End shared interaction motion */
 
 
-/* Brand wordmark — a stable lavender identity warming into rose-salmon. */
+/* Brand wordmark — the identity hue warming into rose. */
 .ks-wordmark {
   font-family: var(--font-display, Georgia, "Times New Roman", serif);
   font-weight: 400;
@@ -270,7 +274,7 @@ body { isolation: isolate; }
   animation: ks-brand-thread-shift 7s ease-in-out infinite alternate;
 }
 
-/* The lavender → salmon thread is semantic, never ambient decoration.
+/* The identity → action thread is semantic, never ambient decoration.
    It only appears between two explicit sides of one relationship/concept. */
 .ks-relation-thread {
   position: relative;

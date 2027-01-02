@@ -183,3 +183,24 @@ test("both palettes keep core text and controls at WCAG AA contrast", async ({ p
     });
   }
 });
+
+test("the full app uses the dark palette before and after onboarding", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.getByTestId("welcome-track")).toBeVisible();
+  const expectNight = async () => {
+    await expectTheme(page, "dark");
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(9, 9, 11)");
+    const palette = await page.evaluate(() => {
+      const css = getComputedStyle(document.documentElement);
+      return ["--surface", "--identity-a", "--identity-b"].map(key => css.getPropertyValue(key).trim().toLowerCase());
+    });
+    expect(palette).toEqual(["#141315", "#96b5a7", "#d98d91"]);
+  };
+  await expectNight();
+  await seedProfiles(page, [PROFILE_ALEX]);
+  await expectNight();
+  await page.goto(`/profile/${PROFILE_ALEX.id}/questions`);
+  await expect(page.getByTestId("questions-screen")).toBeVisible();
+  await expectNight();
+});
