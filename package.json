@@ -34,7 +34,14 @@
   },
   "overrides": {
     "browserslist": "4.29.3",
-    "postcss": "^8.5.15"
+    "postcss": "^8.5.15",
+    "@serwist/next": {
+      "glob": "15.0.20",
+      "semver": "7.8.6"
+    },
+    "@serwist/build": {
+      "glob": "15.0.20"
+    }
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
