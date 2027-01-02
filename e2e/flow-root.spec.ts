@@ -35,6 +35,30 @@ test("Flow root restores the three original experiences without onboarding or re
   await expect(page).toHaveURL(/\/hotter\/journey$/);
 });
 
+test("Flow keeps answer hints readable and limits emphasis to selected phrases", async ({page}) => {
+  test.skip(process.env.FLOW_PREVIEW !== "1", "Run with FLOW_PREVIEW=1.");
+  await page.setViewportSize({width: 390, height: 844});
+  await page.emulateMedia({colorScheme: "dark"});
+  await page.goto("/hotter/journey/self/conversation");
+  const deck = page.locator(".journey-conversation");
+  const hint = deck.locator(".journey-answertext small").first();
+  await expect(hint).toBeVisible();
+  const style = await hint.evaluate(el => {
+    const css = getComputedStyle(el);
+    return {size: parseFloat(css.fontSize), weight: Number(css.fontWeight)};
+  });
+  expect(style.size).toBeGreaterThanOrEqual(14);
+  expect(style.weight).toBeGreaterThan(400);
+  const answer = deck.getByRole("button", {name: /Heel graag/});
+  await answer.click();
+  await expect(deck.locator(".conversation-copy p .conversation-emphasis")).toBeVisible();
+  await answer.click();
+  await expect(deck).toHaveAttribute("data-topic", "aftercare_physical");
+  await answer.click();
+  await expect(deck).toHaveAttribute("data-topic", "aftercare_cleanup");
+  await expect(deck.locator("h1 .conversation-emphasis")).toHaveCount(0);
+});
+
 test("new Discovery remains reachable and has its own reset", async ({page}) => {
   test.skip(process.env.FLOW_PREVIEW!=="1", "Run with FLOW_PREVIEW=1.");
   await page.goto("/");

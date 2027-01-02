@@ -101,3 +101,49 @@ body:has(.journey-world[data-flow-journey]:not([data-world="control"])) header:h
   }
   .journey-world[data-flow-journey]:not([data-world="control"]) .journey-index-intro p { max-width:70%; }
 }
+
+/* Use Instrument Sans's variable weight for reading copy. Keep the display
+   face and the size of the question headings independent of this scale. */
+.journey-world[data-flow-journey] {
+  --flow-caption: .875rem;
+  --flow-label: .9375rem;
+  font-weight: 475;
+}
+.journey-world[data-flow-journey] :is(
+  .journey-sample, .journey-wordmark span, .journey-labdetails summary small,
+  .journey-choice button, .journey-questionmeta, .conversation-personline,
+  .conversation-cue, .journey-answertext small, .journey-flags button,
+  .discovery-progress, .discovery-kicker, .discovery-answertext small,
+  .discovery-tools, .discovery-actions, .discovery-context, .discovery-foot,
+  .discovery-summary-status, .discovery-overview-trust, .discovery-invitation small,
+  .journey-footer, .journey-footer :is(button,a), .atelier-day small,
+  .atelier-dayfilter, .atelier-reminder, .relationship-factpair small,
+  .relationship-disclaimer, .journey-personname
+) {
+  font-size: var(--flow-caption);
+}
+.journey-world[data-flow-journey] :is(
+  .journey-labdetails summary, .journey-nav a, .atelier-nav a,
+  .atelier-tabs button, .atelier-identitycopy p, .atelier-export summary,
+  .relationship-personrow p, .relationship-invitation p,
+  .discovery-overview-link, .discovery-text, .discovery-summary p
+) {
+  font-size: var(--flow-label);
+}
+.journey-world[data-flow-journey] :is(
+  .conversation-copy p, .journey-answertext strong,
+  .discovery-prompt p, .discovery-answertext strong
+) {
+  font-size: 1rem;
+}
+.journey-world[data-flow-journey] :is(.journey-answertext, .discovery-answertext) {
+  line-height: 1.3;
+}
+.journey-world[data-flow-journey] .journey-labdetails summary small {
+  display: inline-block;
+  font-weight: inherit;
+}
+.journey-world[data-flow-journey] .atelier-dayfilter input {
+  flex-basis: 10rem;
+  font-size: 1rem;
+}

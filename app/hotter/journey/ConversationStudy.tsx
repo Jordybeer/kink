@@ -166,7 +166,7 @@ export default function ConversationStudy() {
       </div>
       <div className="conversation-cue"><span>{kinkCategoryLabel(topic.category)}</span><span>{state.mode === "edit" ? "Antwoord bewerken" : followup ? "Vervolgvraag" : complement ? "Ander perspectief" : ""}</span></div>
       <div className="journey-questioncopy conversation-copy" key={id}>
-        <h1 ref={heading} tabIndex={-1}>{writing ? presentation.title : followup && !phrase ? <span className="conversation-emphasis">{title}</span> : title}</h1>
+        <h1 ref={heading} tabIndex={-1}>{writing ? presentation.title : title}</h1>
         {!writing && <p>{followup && phrase && offset >= 0 ? <>{presentation.essence.slice(0, offset)}<span className="conversation-emphasis">{phrase}</span>{presentation.essence.slice(offset + phrase.length)}</> : presentation.essence}</p>}
       </div>
       <span className="sr-only" aria-live="polite" aria-atomic="true">{(followup ? "Vervolgvraag: " : "") + title}</span>
