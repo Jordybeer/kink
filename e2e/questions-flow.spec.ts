@@ -465,3 +465,43 @@ test("questionnaire modes live in the context menu", async ({ page }) => {
   await expect(page.getByRole("menuitemradio", { name: "Discover" })).toBeVisible();
   await expect(page.getByRole("menuitemradio", { name: "Deep Dive" })).toBeVisible();
 });
+
+test("only the immediate explanation gets ink, including with reduced motion", async ({ page }) => {
+  const profile = { ...PROFILE_ALEX, entries: {}, customKinks: [] };
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seedAndGo(page, `/profile/${profile.id}/questions`, [profile]);
+  const ink = page.locator(".question-emphasis");
+  await expect(ink).toHaveCount(0);
+  await page.getByRole("button", { name: /Heel graag/ }).click();
+  await expect(ink).toHaveText("Vaste titels");
+  await expect(ink).toHaveCSS("animation-name", "none");
+  await expect(page.getByTestId("question-title").locator("span")).toHaveCount(0);
+  await expect(page.getByTestId("question-announcement")).toContainText("Vervolgvraag");
+  await page.getByRole("button", { name: /Later/ }).click();
+  await expect(ink).toHaveCount(0);
+});
+
+test("specific depth is optional, can be deferred and persists only an explicit answer", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const profile = profileWithQuestions("pw-depth", "Depth", ["kniekousen_fetish", "voetgeur"]);
+  profile.questionnaireSetup = { mode: "dynamic", interests: [], version: 2 };
+  profile.entries.lingerie = { status: "yes", comment: "" };
+  profile.entries.feet = { status: "yes", comment: "", privateResponse: true };
+  await seedAndGo(page, `/profile/${profile.id}/questions`, [profile]);
+  const finish = page.getByTestId("questions-complete");
+  await finish.getByRole("button", { name: "Verder ontdekken" }).click();
+  const choice = finish.getByRole("button", { name: "Knee-high sock focus" });
+  await expect(finish.getByText("Foot scent")).toHaveCount(0);
+  await choice.click();
+  await expect(page.getByTestId("question-progress")).toHaveText("Optionele vraag");
+  await page.getByRole("button", { name: /Later/ }).click();
+  await choice.click();
+  await page.getByRole("button", { name: "Privé", exact: true }).click();
+  await page.getByRole("button", { name: /Misschien/ }).click();
+  await expect(finish).toBeVisible();
+  await expect(choice).toHaveCount(0);
+  await page.reload();
+  await finish.getByRole("button", { name: "Verder ontdekken" }).click();
+  await expect(choice).toHaveCount(0);
+  await expect(finish.getByRole("button", {name: "Discover", exact:true})).toBeVisible();
+});

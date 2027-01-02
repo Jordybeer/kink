@@ -6,6 +6,7 @@ import { KINKS, kinkCategoryLabel } from "@/lib/kinks";
 import { kinkCategoryExplainer } from "@/lib/kinkCategories";
 import { getQuestionnairePresentation } from "@/lib/questionnairePresentation";
 import { isConversationContinuation, positiveQuestionnaireStatus, selectConversationQuestion, type ConversationPhase, type QuestionnaireQueueItem } from "@/lib/questionnaireEngine";
+import { followUpPhraseFor } from "@/lib/questionnaireEmphasis";
 import QuestionMarkers from "./QuestionMarkers";
 import StatusOptionRows from "./StatusOptionRows";
 import Sheet from "./Sheet";
@@ -33,15 +34,16 @@ interface Props {
   entries: Record<string, KinkEntry>;
   focusCategory?: KinkCategoryId | null;
   progressLabel?: string;
+  onDefer?: () => void;
   onStatusChange: (kinkId: string, s: KinkStatus) => void;
   onCuriousChange: (kinkId: string, v: boolean) => void;
   onPrivateChange: (kinkId: string, v: boolean) => void;
   onTagsChange: (kinkId: string, tags: string[]) => void;
 }
 
-export default function TriageDeck({ kinks, queueItems, entries, focusCategory, progressLabel, onStatusChange, onCuriousChange, onPrivateChange, onTagsChange }: Props) {
+export default function TriageDeck({ kinks, queueItems, entries, focusCategory, progressLabel, onDefer, onStatusChange, onCuriousChange, onPrivateChange, onTagsChange }: Props) {
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
-  const [holding, setHolding] = useState<{ id: string; wasContinuation: boolean } | null>(null);
+  const [holding, setHolding] = useState<{ id: string; wasContinuation: boolean; followUp: boolean } | null>(null);
   const [lastAnsweredId, setLastAnsweredId] = useState<string | null>(null);
   const [conversationPhase, setConversationPhase] = useState<ConversationPhase>("normal");
   const [safetyKinkId, setSafetyKinkId] = useState<string | null>(null);
@@ -74,6 +76,10 @@ export default function TriageDeck({ kinks, queueItems, entries, focusCategory, 
   const held = holding ? kinks.find((kink) => kink.id === holding.id) : null;
   const current = held ?? currentItem?.kink ?? null;
 
+  const followUp = held && holding ? holding.followUp :
+    conversationPhase === "preferContinuation" && !!currentItem?.isProbe &&
+    currentItem.reasons.some(reason => reason.sourceKinkId === lastAnsweredId);
+
   function clearHoldTimer() {
     if (!holdTimer.current) return;
     clearTimeout(holdTimer.current);
@@ -91,7 +97,7 @@ export default function TriageDeck({ kinks, queueItems, entries, focusCategory, 
       setConversationPhase("normal");
       return;
     }
-    setHolding({ id: kink.id, wasContinuation: answeredWasContinuation });
+    setHolding({ id: kink.id, wasContinuation: answeredWasContinuation, followUp });
     onStatusChange(kink.id, status);
     setLastAnsweredId(kink.id);
     if (answeredWasContinuation || status === "hard_no") setConversationPhase("topicBreakRequired");
@@ -106,6 +112,7 @@ export default function TriageDeck({ kinks, queueItems, entries, focusCategory, 
   }
 
   function skip(kink: Kink) {
+    if (onDefer) return onDefer();
     clearHoldTimer();
     setHolding(null);
     setLastAnsweredId(kink.id);
@@ -130,9 +137,11 @@ export default function TriageDeck({ kinks, queueItems, entries, focusCategory, 
   const categoryAccent = current ? CATEGORY_ACCENT[current.category] : "var(--category-custom)";
   const categoryUnseen = Boolean(current && current.category !== "custom" && !seenCategories.has(current.category));
   const presentation = current ? getQuestionnairePresentation(current) : { title: "", essence: "", details: null, hasDetails: false };
+  const phrase = current && followUp ? followUpPhraseFor(current.id, presentation.essence) : undefined;
+  const offset = phrase ? presentation.essence.indexOf(phrase) : -1;
   const categoryCopy = categoryDetail ? kinkCategoryExplainer(categoryDetail) : null;
   const announcement = current
-    ? `Nieuwe vraag: ${presentation.title}. Categorie ${kinkCategoryLabel(current.category)}.`
+    ? `${followUp ? "Vervolgvraag" : "Nieuwe vraag"}: ${presentation.title}. Categorie ${kinkCategoryLabel(current.category)}.`
     : skippedUnansweredCount > 0 ? "Voor nu klaar." : "Alles beoordeeld.";
 
   return (
@@ -169,7 +178,9 @@ export default function TriageDeck({ kinks, queueItems, entries, focusCategory, 
                 <div data-testid="question-title-slot">
                   <h2 key={current.id} data-testid="question-title" className="question-heading">{presentation.title}</h2>
                 </div>
-                <p data-testid="question-essence" className="break-words text-[var(--text2)]">{presentation.essence}</p>
+                <p data-testid="question-essence" className="break-words text-[var(--text2)]">
+                  {phrase ? <>{presentation.essence.slice(0, offset)}<span key={current.id} className="question-emphasis">{phrase}</span>{presentation.essence.slice(offset + phrase.length)}</> : presentation.essence}
+                </p>
                 <div data-testid="question-detail-slot" className="flex flex-wrap gap-x-5">
                   {presentation.hasDetails && (
                     <button type="button" data-testid="question-info-disclosure" onClick={() => setDetailKinkId(current.id)}

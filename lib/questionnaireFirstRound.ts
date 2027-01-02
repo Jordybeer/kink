@@ -22,6 +22,7 @@ export interface DynamicFirstRound {
   coverage: QuestionnaireCoverage;
   queue: QuestionnaireQueueItem[];
   visibleKinks: Kink[];
+  optional: Kink[];
   complete: boolean;
 }
 
@@ -37,6 +38,16 @@ export function buildQuestionnaireFirstRoundPlan(
 ): QuestionnaireCoveragePlan {
   return buildQuestionnaireCoveragePlan(interests, perspective);
 }
+
+// These change the sense, setting or activity, or pick a very specific
+// example. Offer them by name after coverage instead of assuming interest.
+const optionalTargets = new Set([
+  "kniekousen_fetish", "voetgeur", "panty_sniffing", "aftercare_journaling",
+  "sound_deprivation_give", "sound_deprivation_receive", "remote_toy_publiek",
+  "strafregels_schrijven", "petplay_harnas", "diaper_wetting", "urine_intiem",
+  "deep_throat_give", "deep_throat_receive", "anal_sex_give", "anal_sex_receive",
+  "creampie", "mutual_masturbation",
+]);
 
 export function getDynamicFirstRound(
   profile: Profile,
@@ -70,8 +81,23 @@ export function getDynamicFirstRound(
       sourceId = questionnaireCanonicalProbeTarget(sourceId);
     }
   }
+  const optionalIds = new Set<string>();
   const pendingProbes = runtime.pendingProbes.flatMap((probe) => {
     const reasons = probe.reasons.filter((reason) => positiveSources.has(reason.sourceKinkId));
+    const target = probe.targetKinkId;
+    if (!anchorIds.has(target) && optionalTargets.has(target)) {
+      // A suggestion can itself disclose a private response. Never surface it
+      // from private evidence, or when the other relevant topic is a limit.
+      const scent = profile.entries.geur_scent_fetish;
+      const blocked = (target === "voetgeur" && scent?.status === "hard_no")
+        || (target === "panty_sniffing" && profile.entries.lingerie?.status === "hard_no")
+        || (target === "remote_toy_publiek" && profile.entries.public_play?.status === "hard_no");
+      if (!blocked &&
+        reasons.some(reason => !profile.entries[reason.sourceKinkId]?.privateResponse)) {
+        optionalIds.add(target);
+      }
+      return [];
+    }
     return reasons.length ? [{ ...probe, reasons }] : [];
   });
   const probeByTarget = new Map(pendingProbes.map((probe) => [probe.targetKinkId, probe]));
@@ -111,6 +137,7 @@ export function getDynamicFirstRound(
     coverage,
     queue: rankQuestionnaireQueueItems(items, KINKS, profile.entries),
     visibleKinks,
+    optional: KINKS.filter(kink => optionalIds.has(kink.id)),
     complete: coverage.complete && pendingProbes.length === 0,
   };
 }

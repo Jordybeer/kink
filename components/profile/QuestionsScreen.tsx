@@ -6,6 +6,7 @@ import { Compass, Info, ListChecks, Sparkle, UserMinus } from "@phosphor-icons/r
 import { useHasHydrated, useStore } from "@/lib/store";
 import { getQuestionnaireRuntime, type QuestionnaireIntent } from "@/lib/questionnaire";
 import { getDynamicFirstRound } from "@/lib/questionnaireFirstRound";
+import { getQuestionnairePresentation } from "@/lib/questionnairePresentation";
 import { defaultQuestionnaireSetup } from "@/lib/questionnaireSetup";
 import { updateProfileQuestionnaire } from "@/lib/profilePerspectives";
 import type { KinkStatus } from "@/types";
@@ -31,6 +32,16 @@ export default function QuestionsScreen({ params }: Props) {
   const [intent, setIntent] = useState<GuidedQuestionnaireIntent>(DYNAMIC_INTENT);
   const [statusExplainerOpen, setStatusExplainerOpen] = useState(false);
   const [completionOptionsOpen, setCompletionOptionsOpen] = useState(false);
+  const [optionalId, setOptionalId] = useState<string | null>(null);
+  const completionHeading = useRef<HTMLHeadingElement>(null);
+  const returningFromOptional = useRef(false);
+  useEffect(() => {
+    if (optionalId) returningFromOptional.current = true;
+    else if (returningFromOptional.current) {
+      returningFromOptional.current = false;
+      completionHeading.current?.focus();
+    }
+  }, [optionalId]);
   const seededMode = useRef(false);
 
   useEffect(() => {
@@ -71,6 +82,7 @@ export default function QuestionsScreen({ params }: Props) {
 
   useEffect(() => {
     setCompletionOptionsOpen(false);
+    setOptionalId(null);
   }, [runtimeKind]);
 
   useEffect(() => {
@@ -132,10 +144,14 @@ export default function QuestionsScreen({ params }: Props) {
   const activeQueue = runtimeKind === "dynamic" ? activeFirstRound!.queue : activeRuntime.queue;
   const activeKinks = runtimeKind === "dynamic" ? activeFirstRound!.visibleKinks : activeRuntime.visibleKinks;
   const activeComplete = runtimeKind === "dynamic" ? activeFirstRound!.complete : activeRuntime.complete;
+  const choices = activeComplete ? activeFirstRound?.optional ?? [] : [];
+  const optional = choices.filter(kink => !currentProfile.entries[kink.id]?.privateResponse);
+  const selected = choices.find(kink => kink.id === optionalId);
   const discoverComplete = getQuestionnaireRuntime(currentProfile, { intent: { kind: "discover" } }).complete;
 
   function updateStatus(kinkId: string, status: KinkStatus) {
     setEntry(currentProfile.id, kinkId, { status, desire: null });
+    if (selected) setOptionalId(null);
   }
 
   return (
@@ -161,15 +177,16 @@ export default function QuestionsScreen({ params }: Props) {
       </div>
 
       <section className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="questions-scroll-region">
-        {!activeComplete ? (
+        {!activeComplete || selected ? (
           <div className="h-full min-h-0 w-full" data-testid="questions-active-stage">
             <TriageDeck
-              key={runtimeKind}
-              kinks={activeKinks}
-              queueItems={activeQueue}
+              key={selected?.id ?? runtimeKind}
+              kinks={selected ? [selected] : activeKinks}
+              queueItems={selected ? undefined : activeQueue}
+              onDefer={selected ? () => setOptionalId(null) : undefined}
               entries={currentProfile.entries}
               focusCategory={null}
-              progressLabel={progressLabel}
+              progressLabel={selected ? "Optionele vraag" : progressLabel}
               onStatusChange={updateStatus}
               onCuriousChange={(kinkId, value) => setEntry(currentProfile.id, kinkId, { curious: value })}
               onPrivateChange={(kinkId, value) => setEntry(currentProfile.id, kinkId, { privateResponse: value })}
@@ -177,11 +194,11 @@ export default function QuestionsScreen({ params }: Props) {
             />
           </div>
         ) : (
-          <div className="my-auto mx-auto w-full max-w-sm px-4 py-8 text-center" data-testid="questions-complete">
+          <div className="my-auto mx-auto min-h-0 w-full max-w-sm overflow-y-auto px-4 py-8 text-center" data-testid="questions-complete">
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full" style={{ background: "color-mix(in srgb, var(--accent) 13%, var(--surface2))", border: "1px solid color-mix(in srgb, var(--accent) 24%, var(--border))", color: "var(--accent)" }}>
               <Sparkle size={26} weight="duotone" aria-hidden="true" />
             </span>
-            <h2 className="mt-5 text-3xl leading-tight" style={{ fontFamily: "var(--font-display, Georgia, serif)", fontWeight: 600, color: "var(--text)" }}>
+            <h2 ref={completionHeading} tabIndex={-1} className="mt-5 text-3xl leading-tight" style={{ fontFamily: "var(--font-display, Georgia, serif)", fontWeight: 600, color: "var(--text)" }}>
               {runtimeKind === "dynamic" ? "Je eerste ronde is klaar." : runtimeKind === "discover" ? "Discover afgerond." : "Deep Dive compleet."}
             </h2>
             <p className="mx-auto mt-2 max-w-xs text-sm leading-6" style={{ color: "var(--text2)" }}>
@@ -200,6 +217,18 @@ export default function QuestionsScreen({ params }: Props) {
 
             {runtimeKind === "dynamic" && completionOptionsOpen && (
               <div className="mt-3 grid grid-cols-2 gap-2" data-testid="questions-complete-next-options">
+                {optional.length > 0 && (
+                  <section className="col-span-2 mb-3 text-left">
+                    <h3 className="text-sm font-semibold">Kies zelf een vervolgvraag</h3>
+                    <p className="mt-1 mb-2 text-sm text-[var(--text2)]">Je kunt elke vraag overslaan. Je ronde blijft afgerond.</p>
+                    {optional.map(kink => (
+                      <button key={kink.id} type="button" onClick={() => setOptionalId(kink.id)}
+                        className="ks-motion-choice focus-ring block min-h-11 w-full border-b border-[var(--border)] py-2 text-left text-sm">
+                        {getQuestionnairePresentation(kink).title}
+                      </button>
+                    ))}
+                  </section>
+                )}
                 <button type="button" onClick={startDiscover} disabled={discoverComplete} className="ks-motion-choice focus-ring min-h-11 rounded-xl px-3 text-sm font-semibold disabled:opacity-40" style={{ background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--text)" }}>Discover</button>
                 <button type="button" onClick={startDeepDive} className="ks-motion-choice focus-ring min-h-11 rounded-xl px-3 text-sm font-semibold" style={{ background: "var(--surface2)", border: "1px solid var(--border)", color: "var(--text)" }}>Deep Dive</button>
               </div>

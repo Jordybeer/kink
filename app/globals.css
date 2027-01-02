@@ -620,6 +620,22 @@ span[class~="mr-auto"][class~="text-xs"] {
   .question-heading { animation: question-arrive var(--motion-state) var(--motion-ease); }
 }
 
+/* Inline fragments wrap naturally without shifting the answer rows. */
+.question-emphasis {
+  background: linear-gradient(var(--accent), var(--accent)) left bottom / 100% 2px no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .question-emphasis { animation: question-underline 320ms var(--motion-ease); }
+}
+
+@keyframes question-underline {
+  from { background-size: 0% 2px; }
+  to { background-size: 100% 2px; }
+}
+
 @keyframes question-arrive {
   from { opacity: .76; transform: translateY(.16em); }
   to { opacity: 1; transform: translateY(0); }
