@@ -50,11 +50,11 @@ test("Flow keeps answer hints readable and limits emphasis to selected phrases",
   expect(style.size).toBeGreaterThanOrEqual(14);
   expect(style.weight).toBeGreaterThan(400);
   const answer = deck.getByRole("button", {name: /Heel graag/});
-  await answer.click();
+  await answer.press("Enter");
   await expect(deck.locator(".conversation-copy p .conversation-emphasis")).toBeVisible();
-  await answer.click();
+  await answer.press("Enter");
   await expect(deck).toHaveAttribute("data-topic", "aftercare_physical");
-  await answer.click();
+  await answer.press("Enter");
   await expect(deck).toHaveAttribute("data-topic", "aftercare_cleanup");
   await expect(deck.locator("h1 .conversation-emphasis")).toHaveCount(0);
 });
