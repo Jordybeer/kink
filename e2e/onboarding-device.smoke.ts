@@ -51,7 +51,7 @@ test("onboarding stays usable inside the browser viewport", async ({ page }, tes
   await expectNoHorizontalOverflow(page);
   await capture(page, testInfo.project.name, "together");
   await page.getByRole("button", { name: "Volgende" }).click();
-  await expect(page.getByRole("heading", { name: /niet voor iedere pottenkijker/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /voyeurs, wegwezen/i })).toBeVisible();
   await expectCleanCopy(dialog);
   await capture(page, testInfo.project.name, "privacy");
   await page.getByRole("button", { name: "Aan de slag" }).click();

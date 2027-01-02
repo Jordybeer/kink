@@ -17,13 +17,14 @@ for (const viewport of IPHONE_VIEWPORTS) {
 
     await finishWelcome(page);
 
-    const hiddenEyebrow = page.getByText("Voor we beginnen", { exact: true });
+    const artwork = page.getByTestId("setup-art");
     const title = page.getByRole("heading", { name: "18+?" });
     const ageCopy = page.getByText("Je moet wel 18 of ouder zijn.", { exact: true });
     const primaryAction = page.getByRole("button", { name: "Ik ben 18+", exact: true });
     const secondaryAction = page.getByRole("button", { name: "Ik ben jonger", exact: true });
 
-    await expect(hiddenEyebrow).toBeHidden();
+    await expect(artwork).toBeVisible();
+    await expect(artwork).toBeInViewport({ ratio: 1 });
     await expect(title).toBeVisible();
     await expect(ageCopy).toBeVisible();
     await expect(primaryAction).toBeVisible();
@@ -66,7 +67,7 @@ test("welcome follows scrolling and keeps setup gated on a compact screen", asyn
   await expect(page.getByRole("heading", { name: "Leg jullie kaarten op tafel." })).toBeVisible();
   await dot(3).click();
   await expect(dot(3)).toHaveAttribute("aria-current", "step");
-  await expect(page.getByRole("heading", { name: "Niet voor iedere pottenkijker." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Voyeurs, wegwezen." })).toBeVisible();
   await expect(page.getByText(/je antwoorden blijven op dit toestel/i)).toBeInViewport();
   await expect(page.getByRole("button", { name: "Aan de slag" })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("heading", { name: "18+?" })).toHaveCount(0);

@@ -128,7 +128,7 @@
 .receive { left: 42%; top: 33%; }
 
 .give strong, .receive strong {
-  font: 500 1.35em var(--font-display), serif;
+  font: 500 1.35em var(--font-display, Georgia), serif;
 }
 
 .give b, .receive b {
@@ -163,8 +163,8 @@
   opacity: clamp(0, 1 - var(--distance) * 2, 1);
 }
 
-.copy h1 {
-  font: 500 clamp(2rem, 9vw, 2.6rem)/1.08 var(--font-display), serif;
+.copy h1, .copy h2 {
+  font: 500 clamp(2rem, 9vw, 2.6rem)/1.08 var(--font-display, Georgia), serif;
   text-wrap: balance;
   transform: translateX(calc(var(--offset) * 30%));
 }
@@ -237,3 +237,42 @@
   .layer { transform: rotate(var(--tilt)); }
   .copy h1, .copy p, .ring { transform: none; }
 }
+
+.setup .column {
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.setup .stage {
+  min-height: 7rem;
+}
+
+.setup .slide, .setup .copy {
+  --i: var(--page);
+}
+
+.setup .copy {
+  grid-area: 2 / 1;
+  padding: .5rem var(--page-gutter) clamp(1rem, 4dvh, 3rem);
+}
+
+.setup .copy p {
+  margin: .75rem auto 0;
+  max-width: 22rem;
+  line-height: 1.5;
+}
+
+.setup .primary {
+  --expand: 1;
+  display: flex;
+}
+
+.vault {
+  display: grid;
+  place-items: center;
+  min-height: 15rem;
+}
+
+.vault > div { grid-area: 1 / 1; }
+.vault .stage { place-self: stretch; pointer-events: none; }
